@@ -47,7 +47,12 @@ class TeacherLectureDetailsPage extends StatefulWidget {
 
 class _TeacherLectureDetailsPageState extends State<TeacherLectureDetailsPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  // Opens on the videos; files and questions are one tab away.
+  late final TabController _tabs = TabController(
+    length: 3,
+    vsync: this,
+    initialIndex: 1,
+  );
 
   @override
   void initState() {
@@ -120,6 +125,15 @@ class _TeacherLectureDetailsPageState extends State<TeacherLectureDetailsPage>
                 CourseContentManagementState
               >(
                 listenWhen: (p, c) => p.upsertLecture != c.upsertLecture,
+                // Not on every upload progress tick (many per second): the
+                // banner below follows the progress on its own.
+                buildWhen: (p, c) =>
+                    p.upsertLecture != c.upsertLecture ||
+                    p.currentlyUploadingFile?.path !=
+                        c.currentlyUploadingFile?.path ||
+                    p.uploadingProgress.isEmpty !=
+                        c.uploadingProgress.isEmpty ||
+                    p.uploadPaused != c.uploadPaused,
                 listener: (context, state) {
                   if (state.upsertLecture.isSuccess) {
                     BlocProvider.of<CoursesBloc>(context).add(
@@ -150,39 +164,68 @@ class _TeacherLectureDetailsPageState extends State<TeacherLectureDetailsPage>
                         return TryAgainWidget(onPress: fetchData);
                       }
                       // While a lecture change is saved the tabs stay on
-                      // screen, blocked, with a thin progress bar.
+                      // screen, blocked, with a thin progress bar. A video
+                      // upload also reports "saving" until it ends, but it
+                      // runs in the background: the page stays usable and a
+                      // banner shows its progress.
+                      final uploadingVideo = _isUploadingVideo(managementState);
                       return Expanded(
-                        child: BusyOverlay(
-                          busy: managementState.upsertLecture.isLoading,
-                          child: TabBarView(
-                            controller: _tabs,
-                            children: [
-                              _FilesTab(
+                        child: Column(
+                          children: [
+                            if (uploadingVideo)
+                              _VideoUploadBanner(
+                                lectureId: widget.lectureId,
                                 courseId: widget.courseId,
-                                lectureId:
-                                    state.lectureDetailsModel!.lecture!.id!,
-                                files: state.lectureDetailsModel!.files ?? [],
                               ),
-                              _VideosTab(
-                                courseId: widget.courseId,
-                                lectureId:
-                                    state.lectureDetailsModel!.lecture!.id!,
-                                videos: state.lectureDetailsModel!.videos ?? [],
+                            Expanded(
+                              child: BusyOverlay(
+                                busy:
+                                    managementState.upsertLecture.isLoading &&
+                                    !uploadingVideo,
+                                child: TabBarView(
+                                  controller: _tabs,
+                                  children: [
+                                    _FilesTab(
+                                      courseId: widget.courseId,
+                                      lectureId: state
+                                          .lectureDetailsModel!
+                                          .lecture!
+                                          .id!,
+                                      files:
+                                          state.lectureDetailsModel!.files ??
+                                          [],
+                                    ),
+                                    _VideosTab(
+                                      courseId: widget.courseId,
+                                      lectureId: state
+                                          .lectureDetailsModel!
+                                          .lecture!
+                                          .id!,
+                                      videos:
+                                          state.lectureDetailsModel!.videos ??
+                                          [],
+                                    ),
+                                    BlocBuilder<CoursesBloc, CoursesState>(
+                                      builder: (context, state) {
+                                        return _McqTab(
+                                          courseId: widget.courseId,
+                                          lectureId: state
+                                              .lectureDetailsModel!
+                                              .lecture!
+                                              .id!,
+                                          questions:
+                                              state
+                                                  .lectureDetailsModel
+                                                  ?.questions ??
+                                              [],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
-                              BlocBuilder<CoursesBloc, CoursesState>(
-                                builder: (context, state) {
-                                  return _McqTab(
-                                    courseId: widget.courseId,
-                                    lectureId:
-                                        state.lectureDetailsModel!.lecture!.id!,
-                                    questions:
-                                        state.lectureDetailsModel?.questions ??
-                                        [],
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -213,6 +256,11 @@ class _FilesTab extends StatelessWidget {
     return Stack(
       alignment: Alignment.bottomLeft,
       children: [
+        if (files.isEmpty)
+          const _EmptyTab(
+            icon: Icons.picture_as_pdf_outlined,
+            text: 'لا توجد ملفات في هذا الدرس بعد',
+          ),
         ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: files.length,
@@ -224,7 +272,8 @@ class _FilesTab extends StatelessWidget {
                 context.pushPage(
                   LectureViewer(
                     lecture: files[i],
-                    filePath: files[i].fileUrl!,
+                    // Read through an access session (no link needed).
+                    filePath: '',
                     fromNetwork: true,
                   ),
                 );
@@ -314,6 +363,11 @@ class _VideosTab extends StatelessWidget {
     return Stack(
       alignment: Alignment.bottomLeft,
       children: [
+        if (videos.isEmpty)
+          const _EmptyTab(
+            icon: Icons.video_library_outlined,
+            text: 'لا توجد فيديوهات في هذا الدرس بعد',
+          ),
         ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: videos.length,
@@ -480,6 +534,193 @@ class _McqTab extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A lesson tab with nothing in it yet: says so, and points at the add
+/// button.
+class _EmptyTab extends StatelessWidget {
+  const _EmptyTab({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Positioned.fill(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 36, color: scheme.primary),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              text,
+              style: GoogleFonts.cairo(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            Text(
+              'اضغط زر + لإضافة أول عنصر',
+              style: GoogleFonts.cairo(fontSize: 13, color: AppColors.greyDark),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A video file is being uploaded (or paused mid-upload) in the background.
+bool _isUploadingVideo(CourseContentManagementState state) {
+  final path = state.currentlyUploadingFile?.path;
+  return path != null && state.uploadingProgress.containsKey(path);
+}
+
+/// Above a lesson's tabs while one of its videos uploads: the progress, and
+/// a way back to the upload page (cancel / resume live there).
+class _VideoUploadBanner extends StatelessWidget {
+  const _VideoUploadBanner({required this.lectureId, required this.courseId});
+
+  final String lectureId;
+  final String courseId;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<
+      CourseContentManagementBloc,
+      CourseContentManagementState
+    >(
+      buildWhen: (p, c) =>
+          p.uploadingProgress != c.uploadingProgress ||
+          p.uploadPaused != c.uploadPaused,
+      builder: (context, state) {
+        final params = context
+            .read<CourseContentManagementBloc>()
+            .upsertVideoParams;
+        final path = state.currentlyUploadingFile?.path;
+        // Only this lesson's upload.
+        if (path == null || params == null || params.lectureId != lectureId) {
+          return const SizedBox.shrink();
+        }
+        // A percentage (0–100), as on the upload page; negative while the
+        // upload is being prepared.
+        final progress = state.uploadingProgress[path] ?? -1;
+        final known = progress >= 0;
+        final percent = progress.clamp(0.0, 100.0);
+        final scheme = Theme.of(context).colorScheme;
+        final paused = state.uploadPaused;
+        final tint = paused ? AppColors.secondary : scheme.primary;
+        return Container(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: tint.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                paused
+                    ? Icons.pause_circle_rounded
+                    : Icons.cloud_upload_rounded,
+                color: tint,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // The status, the video's name (it may be Latin, so on
+                    // its own) and the percentage at the end: mixed in one
+                    // string the text direction scrambled their order.
+                    Row(
+                      children: [
+                        Text(
+                          paused
+                              ? 'توقف رفع: '
+                              : known
+                              ? 'جارٍ رفع: '
+                              : 'جارٍ تجهيز رفع: ',
+                          style: GoogleFonts.cairo(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            params.videoName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurface.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        if (known)
+                          Text(
+                            '${percent.toStringAsFixed(1)}%',
+                            textDirection: TextDirection.ltr,
+                            style: GoogleFonts.cairo(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: tint,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        minHeight: 5,
+                        value: known ? percent / 100 : null,
+                        color: tint,
+                        backgroundColor: scheme.onSurface.withValues(
+                          alpha: 0.08,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              // A new video's page restores the running upload; an edited
+              // video's page would start over, so it is not offered there.
+              if (params.videoId == null)
+                TextButton(
+                  onPressed: () => context.pushPage(
+                    AddVideoScreen(
+                      lectureId: lectureId,
+                      courseId: courseId,
+                      isForEdit: false,
+                    ),
+                  ),
+                  child: Text(
+                    paused ? 'استئناف' : 'عرض التقدم',
+                    style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

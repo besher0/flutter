@@ -20,6 +20,8 @@ import 'package:better_player_plus/src/video_player/video_player.dart';
 // Flutter imports:
 import 'package:flutter/material.dart';
 
+import '../player_setup_guard.dart';
+
 class CoursatyMaterialControls extends StatefulWidget {
   const CoursatyMaterialControls({
     super.key,
@@ -37,7 +39,8 @@ class CoursatyMaterialControls extends StatefulWidget {
   State<StatefulWidget> createState() => _CoursatyMaterialControlsState();
 }
 
-class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyMaterialControls> {
+class _CoursatyMaterialControlsState
+    extends BetterPlayerControlsState<CoursatyMaterialControls> {
   VideoPlayerValue? _latestValue;
   double? _latestVolume;
   Timer? _hideTimer;
@@ -49,7 +52,8 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
   BetterPlayerController? _betterPlayerController;
   StreamSubscription<dynamic>? _controlsVisibilityStreamSubscription;
 
-  BetterPlayerControlsConfiguration get _controlsConfiguration => widget.controlsConfiguration;
+  BetterPlayerControlsConfiguration get _controlsConfiguration =>
+      widget.controlsConfiguration;
 
   @override
   VideoPlayerValue? get latestValue => _latestValue;
@@ -58,10 +62,12 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
   BetterPlayerController? get betterPlayerController => _betterPlayerController;
 
   @override
-  BetterPlayerControlsConfiguration get betterPlayerControlsConfiguration => _controlsConfiguration;
+  BetterPlayerControlsConfiguration get betterPlayerControlsConfiguration =>
+      _controlsConfiguration;
 
   @override
-  Widget build(BuildContext context) => buildLTRDirectionality(_buildMainWidget());
+  Widget build(BuildContext context) =>
+      buildLTRDirectionality(_buildMainWidget());
 
   ///Builds main widget of the controls.
   Widget _buildMainWidget() {
@@ -74,7 +80,9 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
         if (BetterPlayerMultipleGestureDetector.of(context) != null) {
           BetterPlayerMultipleGestureDetector.of(context)!.onTap?.call();
         }
-        controlsNotVisible ? cancelAndRestartTimer() : changePlayerControlsNotVisible(true);
+        controlsNotVisible
+            ? cancelAndRestartTimer()
+            : changePlayerControlsNotVisible(true);
       },
       onDoubleTap: () {
         if (BetterPlayerMultipleGestureDetector.of(context) != null) {
@@ -92,7 +100,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (_wasLoading) Center(child: _buildLoadingWidget()) else _buildHitArea(),
+            if (_wasLoading)
+              Center(child: _buildLoadingWidget())
+            else
+              _buildHitArea(),
             Positioned(top: 0, left: 0, right: 0, child: _buildTopBar()),
             Positioned(bottom: 0, left: 0, right: 0, child: _buildBottomBar()),
             _buildNextVideoWidget(),
@@ -132,21 +143,38 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
   }
 
   Widget _buildErrorWidget() {
-    final errorBuilder = _betterPlayerController!.betterPlayerConfiguration.errorBuilder;
+    final errorBuilder =
+        _betterPlayerController!.betterPlayerConfiguration.errorBuilder;
     if (errorBuilder != null) {
-      return errorBuilder(context, _betterPlayerController!.videoPlayerController!.value.errorDescription);
+      return errorBuilder(
+        context,
+        _betterPlayerController!.videoPlayerController!.value.errorDescription,
+      );
     } else {
       final textStyle = TextStyle(color: _controlsConfiguration.textColor);
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.warning, color: _controlsConfiguration.iconsColor, size: 42),
-            Text(_betterPlayerController!.translations.generalDefaultError, style: textStyle),
+            Icon(
+              Icons.warning,
+              color: _controlsConfiguration.iconsColor,
+              size: 42,
+            ),
+            Text(
+              _betterPlayerController!.translations.generalDefaultError,
+              style: textStyle,
+            ),
             if (_controlsConfiguration.enableRetry)
               TextButton(
                 onPressed: () {
-                  _betterPlayerController!.retryDataSource();
+                  final controller = _betterPlayerController!;
+                  unawaited(
+                    guardPlayerCall(
+                      controller.retryDataSource,
+                      reason: 'player retry',
+                    ).catchError((Object _) {}),
+                  );
                 },
                 child: Text(
                   _betterPlayerController!.translations.generalRetry,
@@ -177,7 +205,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     if (_controlsConfiguration.enablePip)
-                      _buildPipButtonWrapperWidget(controlsNotVisible, _onPlayerHide)
+                      _buildPipButtonWrapperWidget(
+                        controlsNotVisible,
+                        _onPlayerHide,
+                      )
                     else
                       const SizedBox(),
                     _buildMoreButton(),
@@ -191,26 +222,38 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
 
   Widget _buildPipButton() => BetterPlayerMaterialClickableWidget(
     onTap: () {
-      betterPlayerController!.enablePictureInPicture(betterPlayerController!.betterPlayerGlobalKey!);
+      betterPlayerController!.enablePictureInPicture(
+        betterPlayerController!.betterPlayerGlobalKey!,
+      );
     },
     child: Padding(
       padding: const EdgeInsets.all(8),
-      child: Icon(betterPlayerControlsConfiguration.pipMenuIcon, color: betterPlayerControlsConfiguration.iconsColor),
+      child: Icon(
+        betterPlayerControlsConfiguration.pipMenuIcon,
+        color: betterPlayerControlsConfiguration.iconsColor,
+      ),
     ),
   );
 
-  Widget _buildPipButtonWrapperWidget(bool hideStuff, void Function() onPlayerHide) => FutureBuilder<bool>(
+  Widget _buildPipButtonWrapperWidget(
+    bool hideStuff,
+    void Function() onPlayerHide,
+  ) => FutureBuilder<bool>(
     future: betterPlayerController!.isPictureInPictureSupported(),
     builder: (context, snapshot) {
       final bool isPipSupported = snapshot.data ?? false;
-      if (isPipSupported && _betterPlayerController!.betterPlayerGlobalKey != null) {
+      if (isPipSupported &&
+          _betterPlayerController!.betterPlayerGlobalKey != null) {
         return AnimatedOpacity(
           opacity: hideStuff ? 0.0 : 1.0,
           duration: betterPlayerControlsConfiguration.controlsHideTime,
           onEnd: onPlayerHide,
           child: SizedBox(
             height: betterPlayerControlsConfiguration.controlBarHeight,
-            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [_buildPipButton()]),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [_buildPipButton()],
+            ),
           ),
         );
       } else {
@@ -223,7 +266,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
     onTap: onShowMoreClicked,
     child: Padding(
       padding: const EdgeInsets.all(8),
-      child: Icon(_controlsConfiguration.overflowMenuIcon, color: _controlsConfiguration.iconsColor),
+      child: Icon(
+        _controlsConfiguration.overflowMenuIcon,
+        color: _controlsConfiguration.iconsColor,
+      ),
     ),
   );
 
@@ -244,21 +290,34 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
               flex: 75,
               child: Row(
                 children: [
-                  if (_controlsConfiguration.enablePlayPause) _buildPlayPause(_controller!) else const SizedBox(),
+                  if (_controlsConfiguration.enablePlayPause)
+                    _buildPlayPause(_controller!)
+                  else
+                    const SizedBox(),
                   if (_betterPlayerController!.isLiveStream())
                     _buildLiveWidget()
                   else
-                    _controlsConfiguration.enableProgressText ? Expanded(child: _buildPosition()) : const SizedBox(),
+                    _controlsConfiguration.enableProgressText
+                        ? Expanded(child: _buildPosition())
+                        : const SizedBox(),
                   const Spacer(),
-                  if (_controlsConfiguration.enableMute) _buildMuteButton(_controller) else const SizedBox(),
-                  if (_controlsConfiguration.enableFullscreen) _buildExpandButton() else const SizedBox(),
+                  if (_controlsConfiguration.enableMute)
+                    _buildMuteButton(_controller)
+                  else
+                    const SizedBox(),
+                  if (_controlsConfiguration.enableFullscreen)
+                    _buildExpandButton()
+                  else
+                    const SizedBox(),
                 ],
               ),
             ),
             if (_betterPlayerController!.isLiveStream())
               const SizedBox()
             else
-              _controlsConfiguration.enableProgressBar ? _buildProgressBar() : const SizedBox(),
+              _controlsConfiguration.enableProgressBar
+                  ? _buildProgressBar()
+                  : const SizedBox(),
           ],
         ),
       ),
@@ -267,7 +326,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
 
   Widget _buildLiveWidget() => Text(
     _betterPlayerController!.translations.controlsLive,
-    style: TextStyle(color: _controlsConfiguration.liveTextColor, fontWeight: FontWeight.bold),
+    style: TextStyle(
+      color: _controlsConfiguration.liveTextColor,
+      fontWeight: FontWeight.bold,
+    ),
   );
 
   Widget _buildExpandButton() => Padding(
@@ -302,7 +364,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
         opacity: controlsNotVisible ? 0.0 : 1.0,
         duration: _controlsConfiguration.controlsHideTime,
         // Hidden buttons must not pause or seek: the touch shows the controls.
-        child: IgnorePointer(ignoring: controlsNotVisible, child: _buildMiddleRow()),
+        child: IgnorePointer(
+          ignoring: controlsNotVisible,
+          child: _buildMiddleRow(),
+        ),
       ),
     );
   }
@@ -316,16 +381,25 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
         : Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              if (_controlsConfiguration.enableSkips) Expanded(child: _buildSkipButton()) else const SizedBox(),
+              if (_controlsConfiguration.enableSkips)
+                Expanded(child: _buildSkipButton())
+              else
+                const SizedBox(),
               Expanded(child: _buildReplayButton(_controller!)),
-              if (_controlsConfiguration.enableSkips) Expanded(child: _buildForwardButton()) else const SizedBox(),
+              if (_controlsConfiguration.enableSkips)
+                Expanded(child: _buildForwardButton())
+              else
+                const SizedBox(),
             ],
           ),
   );
 
   /// Only the icon and an 8 px margin react (centred in its third of the row);
   /// the rest of the row is the player's own tap (show / hide the controls).
-  Widget _buildHitAreaClickableButton({Widget? icon, required void Function() onClicked}) => Center(
+  Widget _buildHitAreaClickableButton({
+    Widget? icon,
+    required void Function() onClicked,
+  }) => Center(
     child: BetterPlayerMaterialClickableWidget(
       onTap: onClicked,
       child: Padding(padding: const EdgeInsets.all(8), child: icon),
@@ -333,12 +407,20 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
   );
 
   Widget _buildSkipButton() => _buildHitAreaClickableButton(
-    icon: Icon(_controlsConfiguration.skipBackIcon, size: 24, color: _controlsConfiguration.iconsColor),
+    icon: Icon(
+      _controlsConfiguration.skipBackIcon,
+      size: 24,
+      color: _controlsConfiguration.iconsColor,
+    ),
     onClicked: skipBack,
   );
 
   Widget _buildForwardButton() => _buildHitAreaClickableButton(
-    icon: Icon(_controlsConfiguration.skipForwardIcon, size: 24, color: _controlsConfiguration.iconsColor),
+    icon: Icon(
+      _controlsConfiguration.skipForwardIcon,
+      size: 24,
+      color: _controlsConfiguration.iconsColor,
+    ),
     onClicked: skipForward,
   );
 
@@ -346,9 +428,15 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
     final bool isFinished = isVideoFinished(_latestValue);
     return _buildHitAreaClickableButton(
       icon: isFinished
-          ? Icon(Icons.replay, size: 42, color: _controlsConfiguration.iconsColor)
+          ? Icon(
+              Icons.replay,
+              size: 42,
+              color: _controlsConfiguration.iconsColor,
+            )
           : Icon(
-              controller.value.isPlaying ? _controlsConfiguration.pauseIcon : _controlsConfiguration.playIcon,
+              controller.value.isPlaying
+                  ? _controlsConfiguration.pauseIcon
+                  : _controlsConfiguration.playIcon,
               size: 42,
               color: _controlsConfiguration.iconsColor,
             ),
@@ -383,7 +471,10 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
           child: Align(
             alignment: Alignment.bottomRight,
             child: Container(
-              margin: EdgeInsets.only(bottom: _controlsConfiguration.controlBarHeight + 20, right: 24),
+              margin: EdgeInsets.only(
+                bottom: _controlsConfiguration.controlBarHeight + 20,
+                right: 24,
+              ),
               decoration: BoxDecoration(
                 color: _controlsConfiguration.controlBarColor,
                 borderRadius: BorderRadius.circular(16),
@@ -404,51 +495,59 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
     },
   );
 
-  Widget _buildMuteButton(VideoPlayerController? controller) => BetterPlayerMaterialClickableWidget(
-    onTap: () {
-      cancelAndRestartTimer();
-      if (_latestValue!.volume == 0) {
-        _betterPlayerController!.setVolume(_latestVolume ?? 0.5);
-      } else {
-        _latestVolume = controller!.value.volume;
-        _betterPlayerController!.setVolume(0);
-      }
-    },
-    child: AnimatedOpacity(
-      opacity: controlsNotVisible ? 0.0 : 1.0,
-      duration: _controlsConfiguration.controlsHideTime,
-      child: ClipRect(
+  Widget _buildMuteButton(VideoPlayerController? controller) =>
+      BetterPlayerMaterialClickableWidget(
+        onTap: () {
+          cancelAndRestartTimer();
+          if (_latestValue!.volume == 0) {
+            _betterPlayerController!.setVolume(_latestVolume ?? 0.5);
+          } else {
+            _latestVolume = controller!.value.volume;
+            _betterPlayerController!.setVolume(0);
+          }
+        },
+        child: AnimatedOpacity(
+          opacity: controlsNotVisible ? 0.0 : 1.0,
+          duration: _controlsConfiguration.controlsHideTime,
+          child: ClipRect(
+            child: Container(
+              height: _controlsConfiguration.controlBarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Icon(
+                (_latestValue != null && _latestValue!.volume > 0)
+                    ? _controlsConfiguration.muteIcon
+                    : _controlsConfiguration.unMuteIcon,
+                color: _controlsConfiguration.iconsColor,
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _buildPlayPause(VideoPlayerController controller) =>
+      BetterPlayerMaterialClickableWidget(
+        key: const Key('better_player_material_controls_play_pause_button'),
+        onTap: _onPlayPause,
         child: Container(
-          height: _controlsConfiguration.controlBarHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          height: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Icon(
-            (_latestValue != null && _latestValue!.volume > 0)
-                ? _controlsConfiguration.muteIcon
-                : _controlsConfiguration.unMuteIcon,
+            controller.value.isPlaying
+                ? _controlsConfiguration.pauseIcon
+                : _controlsConfiguration.playIcon,
             color: _controlsConfiguration.iconsColor,
           ),
         ),
-      ),
-    ),
-  );
-
-  Widget _buildPlayPause(VideoPlayerController controller) => BetterPlayerMaterialClickableWidget(
-    key: const Key('better_player_material_controls_play_pause_button'),
-    onTap: _onPlayPause,
-    child: Container(
-      height: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Icon(
-        controller.value.isPlaying ? _controlsConfiguration.pauseIcon : _controlsConfiguration.playIcon,
-        color: _controlsConfiguration.iconsColor,
-      ),
-    ),
-  );
+      );
 
   Widget _buildPosition() {
-    final position = _latestValue != null ? _latestValue!.position : Duration.zero;
-    final duration = _latestValue != null && _latestValue!.duration != null ? _latestValue!.duration! : Duration.zero;
+    final position = _latestValue != null
+        ? _latestValue!.position
+        : Duration.zero;
+    final duration = _latestValue != null && _latestValue!.duration != null
+        ? _latestValue!.duration!
+        : Duration.zero;
 
     return Padding(
       padding: _controlsConfiguration.enablePlayPause
@@ -457,11 +556,19 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
       child: RichText(
         text: TextSpan(
           text: BetterPlayerUtils.formatDuration(position),
-          style: TextStyle(fontSize: 10, color: _controlsConfiguration.textColor, decoration: TextDecoration.none),
+          style: TextStyle(
+            fontSize: 10,
+            color: _controlsConfiguration.textColor,
+            decoration: TextDecoration.none,
+          ),
           children: <TextSpan>[
             TextSpan(
               text: ' / ${BetterPlayerUtils.formatDuration(duration)}',
-              style: TextStyle(fontSize: 10, color: _controlsConfiguration.textColor, decoration: TextDecoration.none),
+              style: TextStyle(
+                fontSize: 10,
+                color: _controlsConfiguration.textColor,
+                decoration: TextDecoration.none,
+              ),
             ),
           ],
         ),
@@ -483,7 +590,8 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
 
     _updateState();
 
-    if ((_controller!.value.isPlaying) || _betterPlayerController!.betterPlayerConfiguration.autoPlay) {
+    if ((_controller!.value.isPlaying) ||
+        _betterPlayerController!.betterPlayerConfiguration.autoPlay) {
       _startHideTimer();
     }
 
@@ -493,23 +601,28 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
       });
     }
 
-    _controlsVisibilityStreamSubscription = _betterPlayerController!.controlsVisibilityStream.listen((state) {
-      if (controlsNotVisible == !state) {
-        return;
-      }
-      changePlayerControlsNotVisible(!state);
-      if (!controlsNotVisible) {
-        cancelAndRestartTimer();
-      }
-    });
+    _controlsVisibilityStreamSubscription = _betterPlayerController!
+        .controlsVisibilityStream
+        .listen((state) {
+          if (controlsNotVisible == !state) {
+            return;
+          }
+          changePlayerControlsNotVisible(!state);
+          if (!controlsNotVisible) {
+            cancelAndRestartTimer();
+          }
+        });
   }
 
   void _onExpandCollapse() {
     changePlayerControlsNotVisible(true);
     _betterPlayerController!.toggleFullScreen();
-    _showAfterExpandCollapseTimer = Timer(_controlsConfiguration.controlsHideTime, () {
-      setState(cancelAndRestartTimer);
-    });
+    _showAfterExpandCollapseTimer = Timer(
+      _controlsConfiguration.controlsHideTime,
+      () {
+        setState(cancelAndRestartTimer);
+      },
+    );
   }
 
   void _onPlayPause() {
@@ -548,10 +661,14 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
 
   void _updateState() {
     if (mounted) {
-      if (!controlsNotVisible || isVideoFinished(_controller!.value) || _wasLoading || isLoading(_controller!.value)) {
+      if (!controlsNotVisible ||
+          isVideoFinished(_controller!.value) ||
+          _wasLoading ||
+          isLoading(_controller!.value)) {
         setState(() {
           _latestValue = _controller!.value;
-          if (isVideoFinished(_latestValue) && _betterPlayerController?.isLiveStream() == false) {
+          if (isVideoFinished(_latestValue) &&
+              _betterPlayerController?.isLiveStream() == false) {
             changePlayerControlsNotVisible(false);
           }
         });
@@ -590,9 +707,16 @@ class _CoursatyMaterialControlsState extends BetterPlayerControlsState<CoursatyM
 
   Widget? _buildLoadingWidget() {
     if (_controlsConfiguration.loadingWidget != null) {
-      return ColoredBox(color: _controlsConfiguration.controlBarColor, child: _controlsConfiguration.loadingWidget);
+      return ColoredBox(
+        color: _controlsConfiguration.controlBarColor,
+        child: _controlsConfiguration.loadingWidget,
+      );
     }
 
-    return CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(_controlsConfiguration.loadingColor));
+    return CircularProgressIndicator(
+      valueColor: AlwaysStoppedAnimation<Color>(
+        _controlsConfiguration.loadingColor,
+      ),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/platform/app_platform.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../app/widgets/skeleton/skeleton.dart';
@@ -148,13 +149,15 @@ class HomeContentSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desktop = AppPlatform.isDesktop;
     Widget horizontalCards() => SizedBox(
       height: 200,
       child: ListView.separated(
         primary: false,
         physics: const NeverScrollableScrollPhysics(),
         scrollDirection: Axis.horizontal,
-        itemCount: 3,
+        // Enough to fill a wide desktop window as well as a phone.
+        itemCount: desktop ? 8 : 3,
         separatorBuilder: (_, _) => const SizedBox(width: 20),
         itemBuilder: (_, _) => const SectionCardSkeleton(),
       ),
@@ -168,12 +171,21 @@ class HomeContentSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             10.verticalSpace,
-            // BannerCarousel: 16:8.5 page with 8 side padding, then dots.
-            AspectRatio(
-              aspectRatio: 16 / 8.5,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: SkeletonBox(borderRadius: BorderRadius.circular(12)),
+            // BannerCarousel: 16:8.5 page with 8 side padding, then dots;
+            // on desktop at most 760 wide and centred, like the banner (the
+            // full-width block was taller than the window).
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: desktop ? 760 : double.infinity,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 8.5,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: SkeletonBox(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -195,7 +207,7 @@ class HomeContentSkeleton extends StatelessWidget {
                 primary: false,
                 physics: const NeverScrollableScrollPhysics(),
                 scrollDirection: Axis.horizontal,
-                itemCount: 6,
+                itemCount: desktop ? 14 : 6,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (_, _) => const TeacherAvatarSkeleton(),
               ),

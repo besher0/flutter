@@ -11,8 +11,10 @@ import 'app_platform.dart';
 /// `CoursatyApp`), inside a content area of at most [maxContentWidth], and
 /// pages with more room ([isWide]) can lay out side by side.
 abstract final class AppLayout {
-  /// Widest the app's content grows; wider windows centre it.
-  static const double maxContentWidth = 1280;
+  /// Widest the app grows; wider windows centre it. A full-HD screen is
+  /// filled (the old 1280 left wide empty bands on both sides); only bigger
+  /// monitors get side margins.
+  static const double maxContentWidth = 1920;
 
   /// From this width a desktop window gets the desktop layouts (side
   /// navigation, two columns).
@@ -81,23 +83,50 @@ class HorizontalMouseDrag extends StatelessWidget {
 }
 
 /// Forms (add course, lecture, video, file, question, notification, profile)
-/// keep a readable width on desktop instead of stretching across the window.
-/// Phones get the child unchanged.
+/// keep a readable width on desktop instead of stretching across the window:
+/// the form is a card on a softly tinted page, so the room beside it reads as
+/// background rather than empty white. Phones get the child unchanged.
 class DesktopFormWidth extends StatelessWidget {
   const DesktopFormWidth({super.key, required this.child});
 
-  static const double maxWidth = 760;
+  static const double maxWidth = 820;
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     if (!AppPlatform.isDesktop) return child;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: maxWidth),
-        child: child,
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: Color.alphaBlend(
+        scheme.primary.withValues(alpha: 0.04),
+        scheme.surface,
+      ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxWidth),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.08)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -113,12 +142,26 @@ class DesktopFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!AppPlatform.isDesktop) return child;
+    final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      // Only seen on monitors wider than the frame: a tinted backdrop with the
+      // app as a card on it, instead of white bands.
+      color: Color.alphaBlend(
+        scheme.primary.withValues(alpha: 0.06),
+        scheme.surface,
+      ),
       child: Center(
-        child: ConstrainedBox(
+        child: Container(
           constraints: const BoxConstraints(
             maxWidth: AppLayout.maxContentWidth,
+          ),
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 24,
+              ),
+            ],
           ),
           child: child,
         ),
@@ -126,3 +169,21 @@ class DesktopFrame extends StatelessWidget {
     );
   }
 }
+
+/// Marks a page shown as a section of the desktop shell (beside the
+/// sidebar) instead of pushed on its own: its app bar shows no back arrow,
+/// since there is nothing to go back to.
+class EmbeddedInDesktopShell extends InheritedWidget {
+  const EmbeddedInDesktopShell({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<EmbeddedInDesktopShell>() != null;
+
+  @override
+  bool updateShouldNotify(EmbeddedInDesktopShell oldWidget) => false;
+}
+
+/// A page whose desktop sidebar the user may hide (to a thin strip) and
+/// bring back, e.g. the file reader, which wants the whole width. Pages
+/// pushed with `context.pushPage` that implement it get the hide button.
+abstract interface class CollapsibleDesktopSidebar {}

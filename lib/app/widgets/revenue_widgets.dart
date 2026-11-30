@@ -153,7 +153,8 @@ class RevenueStat {
   final String? hint;
 }
 
-/// Two-column grid of key figures.
+/// Grid of key figures: two columns on a phone, three or four when there
+/// is room (desktop).
 class RevenueStatGrid extends StatelessWidget {
   const RevenueStatGrid({super.key, required this.stats});
 
@@ -163,7 +164,12 @@ class RevenueStatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = (constraints.maxWidth - 12) / 2;
+        final columns = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 700
+            ? 3
+            : 2;
+        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
         return Wrap(
           spacing: 12,
           runSpacing: 12,

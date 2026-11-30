@@ -600,7 +600,11 @@ class _QrSupportActions extends StatelessWidget {
                       fit: BoxFit.contain,
                     ),
                     color: const Color(0xFF179CFF),
-                    url: support?.telegramUrl,
+                    // A chat with the technical-support number; Coursaty's
+                    // Telegram channel only when no number is set.
+                    url:
+                        support?.technicalSupportTelegramUrl ??
+                        support?.telegramUrl,
                   ),
                 ),
               ],

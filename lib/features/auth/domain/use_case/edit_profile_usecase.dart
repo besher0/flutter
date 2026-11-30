@@ -44,6 +44,8 @@ class UpdateProfileParams {
     if (universityNumber != null) "universityNumber": universityNumber,
     if (imageUrl != null) "image": imageUrl,
     if (description != null) "description": description,
-    "fcmToken": NotificationProcess.myFcmToken,
+    // Empty on Windows (no Firebase): never wipe the phone's token.
+    if (NotificationProcess.myFcmToken.isNotEmpty)
+      "fcmToken": NotificationProcess.myFcmToken,
   };
 }

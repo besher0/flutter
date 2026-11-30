@@ -14,6 +14,10 @@ class DownloadFileEvent extends DownloadingMediaEvent {
   final CourseDetailsModel? courseDetailsModel;
   final LectureDetailsModel? lectureDetailsModel;
 
+  /// Lecture files: downloaded through an access session and stored
+  /// encrypted ([fileUrl] is then the file's download key).
+  final FileElement? file;
+
   DownloadFileEvent({
     required this.fileUrl,
     required this.fileType,
@@ -24,6 +28,7 @@ class DownloadFileEvent extends DownloadingMediaEvent {
     this.lectureId,
     this.courseDetailsModel,
     this.lectureDetailsModel,
+    this.file,
   });
 }
 

@@ -1,4 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/empty_courses.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/teacher_empty_courses.dart';
@@ -141,10 +143,13 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                       15.verticalSpace,
                       state.teacherCourses.items.isEmpty
                           ? TeacherEmptyCourses()
-                          : ListView.builder(
-                              shrinkWrap: true,
+                          // One per row on a phone, side by side on wider
+                          // screens (each card has its own bottom space).
+                          : ResponsiveCardWrap(
+                              scrollable: false,
+                              runSpacing: 0,
+                              minItemWidth: 300,
                               itemCount: state.teacherCourses.items.length,
-                              physics: NeverScrollableScrollPhysics(),
                               itemBuilder: (context, index) {
                                 final course =
                                     state.teacherCourses.items[index];
@@ -152,6 +157,7 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                                   padding: const EdgeInsets.only(bottom: 16),
                                   child: CourseCard(
                                     title: course.name ?? '',
+                                    isFree: course.isFree ?? false,
                                     height: 230,
                                     imageUrl: course.imageUrl ?? '',
                                     onTap: () {
@@ -182,12 +188,15 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                                             context,
                                           ).colorScheme.primary,
                                         ),
-                                      CourseChipData(
-                                        (course.duration ?? 0)
-                                            .formatDurationAr(),
-                                        iconColor: AppColors.secondary,
-                                        AppAssets.iconTimer,
-                                      ),
+                                      // The videos' length (no videos for
+                                      // students on Windows).
+                                      if (LessonContentPolicy.videosAvailable)
+                                        CourseChipData(
+                                          (course.duration ?? 0)
+                                              .formatDurationAr(),
+                                          iconColor: AppColors.secondary,
+                                          AppAssets.iconTimer,
+                                        ),
                                     ],
                                   ),
                                 );

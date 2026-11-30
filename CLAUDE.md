@@ -84,6 +84,9 @@ Top level also has: `lib/app/widgets/` (shared dialogs, players, text fields, ch
 `core/api/`:
 - `base_api.dart` — `BaseApi<T>`: pulls the bearer token from `GetIt.I<PrefsRepository>().token`, adds a
   `User-Agent`, exposes `client` (`GetIt.I<Dio>()`) and `options`.
+  ⚠️ The token goes in that request's `options` only, never into the shared Dio's defaults: it
+  used to stay there after sign-out (guest requests got 401 until a restart) and went with file
+  downloads to the CDN. Direct `GetIt.I<Dio>()` calls (file fetches) therefore carry no app token.
 - `client_config.dart` — `RequestConfig<T>{endpoint, response, queryParameters, data, timeouts}` and
   `ResponseValue<T>{fromJson | returnValueOnSuccess}` (exactly one must be non-null).
 - `methods/get.dart`, `methods/post.dart`, … — `GetClient<T>` / `PostClient<T>`, constructed with a
@@ -246,7 +249,8 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   Telegram channel and Instagram page (`CoursatySocialLinks` in
   `core/common/constant/configuration/social_links.dart`), then the course's teacher group
   (`telegramUrl`, subscribers only, hidden on the iPhone with paid content).
-- **Windows desktop** (branch `feat/windows-desktop`, teachers first): one codebase. Ask
+- **Windows desktop** (branch `feat/windows-desktop`, teachers and students; plan and status in
+  `WINDOWS_STUDENT_PLAN.md`): one codebase. Ask
   `AppPlatform` (`core/platform/app_platform.dart`) before using a phone-only plugin — no Windows
   version: better_player, fluttertoast, firebase_messaging/crashlytics, no_screenshot,
   root_checker_plus, device_safety_info, get_thumbnail_video, cryptography_flutter. Startup skips
@@ -254,13 +258,46 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   libmpv bundled for Windows only) inside `MyVideoWidgetBetterPlayer`; never add
   `media_kit_libs_android_*`/`_ios_*` (would bundle libmpv into the phone apps, which play with
   better_player). Layout: ScreenUtil is 1:1 on
-  desktop and measures the centred 1280-px frame (`coursaty_app.dart`), so `.w/.h/.sp` are plain
+  desktop and measures the centred frame (≤1920 px) (`coursaty_app.dart`), so `.w/.h/.sp` are plain
   pixels and `1.sw` is the frame width; use `AppLayout.isWide`, `AdaptiveCardRow`, `DesktopFormWidth`,
   `AppLayout.courseCardWidth` for desktop-aware sizes. ⚠️ Mouse drag is **not** on app-wide: it made scrolling pages swallow clicks on the
   desktop video controls; wrap a horizontal list in `HorizontalMouseDrag` instead. Plain-file/URL
   players (upload preview, ad preview) use `SimpleDesktopVideo` on desktop. ⚠️ HTTPS on Windows needs the bundled Mozilla
   roots (`DesktopTls`, loaded in `main` and passed to the proxy isolate): a new isolate that makes
   HTTPS requests must call `DesktopTls.trustInThisIsolate`. Build: `flutter build windows`.
+  Desktop look: the app fills the window up to 1920 px (`AppLayout.maxContentWidth`; wider monitors
+  get a tinted backdrop). Both roles get a desktop shell (`features/home/presentation/widgets/desktop_shell.dart`).
+  Teachers:
+  a sidebar with the logo, the account card (photo, name, phone, edit), the sections (home, courses,
+  notifications, revenue, withdrawals, universities — `TeacherSection`, shown beside it, no «ملفي» tab)
+  and the profile's actions (password, contact, theme, logout). Every other page keeps the sidebar too
+  (`DesktopSidebarFrame`, applied in `GRouter._builderPage` and `context.pushPage`, either role); a click
+  there goes home on that section (`TeacherShellNavigation` / `StudentShellNavigation`). Students and
+  guests: `StudentDesktopShell` (sections = the phone tabs in the same order + notifications,
+  `StudentSection`; the drawer's items — code, university, year, password, contact, about — in the
+  sidebar; the home gets a `DesktopPageHeader` with search and refresh). Pages shown inside the shell
+  get no back arrow and a large start-aligned title (`EmbeddedInDesktopShell`, read by `TitleAppBar`).
+  **No videos for students/guests on Windows** (`LessonContentPolicy.videosAvailable`): lessons use
+  `lectures/:id/desktop-details` (falls back to `details` minus videos on a 404 from an older server),
+  no video tab / counts / durations / studied marks. Sign-up (student; teacher by a 5 s hold) and
+  guest mode work on Windows; the device id there is `windows_<MachineGuid hash>` (one PC slot per
+  student beside the phone). `WindowsContentGuard` hides non-teacher sessions from screenshots and
+  blanks the app on an extra display. Forms
+  are a card on a tinted page (`DesktopFormWidth`, 820 px), `AdaptiveCardRow` stretches cards to fill
+  each row (min 300 px; `AdaptiveCardList` / `AdaptiveCardGrid` turn the phone's vertical course lists
+  into grids, `LectureGrid` the lessons), and login/sign-up have a brand panel (`DesktopAuthLayout`). Adding/editing a video or
+  a PDF file also takes drag and drop (`FileDropZone` in `app/widgets/file_drop_zone.dart`, package
+  `desktop_drop`, used by `CustomChooseFileButton` on desktop): one file of the page's kind only, the
+  picker button stays, a running upload locks it, and it listens only while its route is current.
+  ⚠️ Run as administrator, Windows blocks OLE drag and drop from the (normal-user) explorer: the
+  runner (`windows/runner/flutter_window.cpp`, `EnableElevatedFileDrop`) then revokes the view's OLE
+  target, accepts `WM_DROPFILES` through the message filter and forwards drops on the `desktop_drop`
+  channel ("entered" + "performOperation"). No hover highlight in that mode.
+- Light/dark theme for both roles (`AppBloc.isThemeLight`, saved per device): students switch in the
+  drawer, teachers on «ملفي» (phone, `_ThemeSwitchTile` in `teacher_profile.dart`) or the desktop
+  sidebar. Use theme colours (`colorScheme.surface/onSurface/outline/primary`), not `AppColors`
+  light-only ones (`primaryLightTrack`, `greyLight`, `textLight`…), for backgrounds, borders and text.
+  The dark scheme sets `secondary` to Coursaty's amber (Material's default was a bright cyan).
 - Besides the unit tests, the practical way to validate a change against the real backend is the same
   one used in the admin project: have the user log in and save the token, then drive the app's real
   data sources from a throwaway `test/zz_tmp_*.dart` (Dio + token in headers) and delete it afterwards.

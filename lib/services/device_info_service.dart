@@ -7,6 +7,8 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:device_safety_info/device_safety_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import '../core/security/windows_security.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,10 +98,19 @@ class DeviceInfoService {
           await storage.write(key: _iosLoginDeviceKey, value: raw);
         }
       }
+      if (AppPlatform.isWindows) {
+        // Windows' MachineGuid: survives reinstalling the app, so the PC
+        // keeps its place (one phone and one PC per student).
+        raw = await WindowsSecurity.machineId();
+      }
       if (raw != null && raw.trim().isNotEmpty) {
         _loginDeviceId = await loginDeviceIdFrom(
           raw.trim(),
-          platform: kIsAndroid ? 'android' : 'ios',
+          platform: kIsAndroid
+              ? 'android'
+              : AppPlatform.isWindows
+              ? 'windows'
+              : 'ios',
         );
       }
     } catch (error) {
@@ -342,6 +353,9 @@ class DeviceInfoService {
     } else if (kIsAndroid && _platformInfoInitialized) {
       return '${androidDeviceInfo.id}_${androidDeviceInfo.model}';
     }
+    // Windows guests: the PC's own id (the old fixed text made every PC the
+    // same guest, sharing one university and year).
+    if (AppPlatform.isWindows && _loginDeviceId != null) return _loginDeviceId!;
     return 'AAAA-BBBB-99CC-36EE';
   }
 

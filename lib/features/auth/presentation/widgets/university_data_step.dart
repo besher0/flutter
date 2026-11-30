@@ -238,30 +238,52 @@ class UniversityDataStep extends StatelessWidget {
         },
         if (!isForTeacher) ...{
           const SizedBox(height: 16),
-          CoursatyTextField(
-            label: 'الرقم الجامعي',
-            hint: 'الرقم الجامعي',
-            controller: universityNumberController,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            inputFormatters: [AsciiDigitsFormatter()],
-            validator: isActiveStep
-                ? (text) {
-                    if (text == null) {
-                      return "الرقم الجامعي مطلوب";
-                    }
-                    if (int.tryParse(text) == null) {
-                      return "الرقم الجامعي المدخل غير صالح";
-                    }
-                    return null;
-                  }
-                : null,
+          // First year: the student may not have a university number yet,
+          // so the subscription (اكتتاب) number is accepted in the same field.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: yearController,
+            builder: (context, _, field) {
+              final firstYear = _isFirstYear(context);
+              return CoursatyTextField(
+                label: firstYear
+                    ? 'الرقم الجامعي أو رقم الاكتتاب'
+                    : 'الرقم الجامعي',
+                hint: firstYear
+                    ? 'الرقم الجامعي أو رقم الاكتتاب'
+                    : 'الرقم الجامعي',
+                controller: universityNumberController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [AsciiDigitsFormatter()],
+                validator: isActiveStep
+                    ? (text) {
+                        if (text == null) {
+                          return "الرقم الجامعي مطلوب";
+                        }
+                        if (int.tryParse(text) == null) {
+                          return firstYear
+                              ? "أدخل الرقم الجامعي أو رقم الاكتتاب"
+                              : "الرقم الجامعي المدخل غير صالح";
+                        }
+                        return null;
+                      }
+                    : null,
+              );
+            },
           ),
         },
         const SizedBox(height: 24),
       ],
     );
   }
+
+  /// The chosen study year is the first one (yearNumber 1).
+  bool _isFirstYear(BuildContext context) =>
+      BlocProvider.of<AuthBloc>(context).state.academicYearsResponseModel
+          ?.firstWhereOrNull((e) => e.id == yearController.text)
+          ?.academicYear
+          ?.yearNumber ==
+      1;
 
   String? _requiredValidator(dynamic item) {
     if (item == null) {

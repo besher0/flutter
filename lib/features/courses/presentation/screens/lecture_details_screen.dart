@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
 import 'dart:math';
 import 'package:coursaty_student_and_teacher/features/study_progress/presentation/widgets/studied_toggle.dart';
@@ -11,6 +12,7 @@ import 'package:coursaty_student_and_teacher/app/widgets/subscribe_to_course.dar
 import 'package:coursaty_student_and_teacher/app/widgets/try_again_widget.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
 import 'package:coursaty_student_and_teacher/core/security/secure_student_content.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/course_details_model.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
@@ -63,10 +65,15 @@ class LectureDetailsScreen extends StatefulWidget {
 
 class _LectureDetailsScreenState extends State<LectureDetailsScreen>
     with SingleTickerProviderStateMixin {
+  /// Windows students: the files only (no videos, no quizzes, no tabs).
+  final bool _withVideos = LessonContentPolicy.videosAvailable;
+  final bool _withQuizzes = LessonContentPolicy.quizzesAvailable;
+  late final int _tabCount = 1 + (_withVideos ? 1 : 0) + (_withQuizzes ? 1 : 0);
   late final TabController _tabs = TabController(
-    length: 3,
+    length: _tabCount,
     vsync: this,
-    initialIndex: 1,
+    // The videos tab when there is one, the files otherwise.
+    initialIndex: _withVideos ? 1 : 0,
   );
   ScreenCaptureLease? _captureLease;
 
@@ -124,7 +131,7 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
         body: BlocListener<CoursesBloc, CoursesState>(
           listenWhen: (p, c) => p.getLectureDetails != c.getLectureDetails,
           listener: (context, state) {
-            if (!state.getLectureDetails.isSuccess) return;
+            if (!state.getLectureDetails.isSuccess || !_withVideos) return;
             final videos = state.lectureDetailsModel?.videos;
             if (videos == null) return;
             StudyProgressStore.instance.rememberLectureVideos(
@@ -185,9 +192,10 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                                           ).colorScheme.primary,
                                         ),
                                       ),
-                                      LectureStudyProgress(
-                                        lectureId: widget.lectureId,
-                                      ),
+                                      if (_withVideos)
+                                        LectureStudyProgress(
+                                          lectureId: widget.lectureId,
+                                        ),
 
                                       if (state
                                               .lectureDetailsModel
@@ -272,30 +280,33 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                     ),
                   ),
 
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: TabBarDelegate(
-                      TabBar(
-                        onTap: (_) => tabTapHaptic(context, controller: _tabs),
-                        controller: _tabs,
-                        labelColor: AppColors.secondary,
-                        unselectedLabelColor: AppColors.greyNormal,
-                        indicatorColor: AppColors.secondary,
-                        dividerColor: AppColors.secondary.withValues(
-                          alpha: 0.1,
+                  // A single section (files only) needs no tab bar.
+                  if (_tabCount > 1)
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: TabBarDelegate(
+                        TabBar(
+                          onTap: (_) =>
+                              tabTapHaptic(context, controller: _tabs),
+                          controller: _tabs,
+                          labelColor: AppColors.secondary,
+                          unselectedLabelColor: AppColors.greyNormal,
+                          indicatorColor: AppColors.secondary,
+                          dividerColor: AppColors.secondary.withValues(
+                            alpha: 0.1,
+                          ),
+                          labelStyle: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          tabs: [
+                            const Tab(text: 'ملفات'),
+                            if (_withVideos) const Tab(text: 'فيديوهات'),
+                            if (_withQuizzes) const Tab(text: 'أتمتات'),
+                          ],
                         ),
-                        labelStyle: GoogleFonts.cairo(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        tabs: const [
-                          Tab(text: 'ملفات'),
-                          Tab(text: 'فيديوهات'),
-                          Tab(text: 'أتمتات'),
-                        ],
                       ),
                     ),
-                  ),
                 ];
               },
               body: BlocBuilder<CoursesBloc, CoursesState>(
@@ -303,10 +314,10 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                   if (state.getLectureDetails.isLoading) {
                     return TabBarView(
                       controller: _tabs,
-                      children: const [
-                        ContentListSkeleton(),
-                        ContentListSkeleton(),
-                        McqTabSkeleton(),
+                      children: [
+                        const ContentListSkeleton(),
+                        if (_withVideos) const ContentListSkeleton(),
+                        if (_withQuizzes) const McqTabSkeleton(),
                       ],
                     );
                   }
@@ -322,20 +333,22 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                         files: files,
                         isCourseFree: widget.isCourseFree,
                       ),
-                      _VideosTab(
-                        courseId: widget.courseId,
-                        videos: videos,
-                        isCourseFree: widget.isCourseFree,
-                        courseDetailsModel: state.courseDetailsModel,
-                        lectureDetailsModel: state.lectureDetailsModel,
-                      ),
-                      _McqTab(
-                        courseId: widget.courseId,
-                        isCourseFree: widget.isCourseFree,
-                        courseDetailsModel: state.courseDetailsModel,
-                        lectureDetailsModel: state.lectureDetailsModel,
-                        questions: state.lectureDetailsModel?.questions ?? [],
-                      ),
+                      if (_withVideos)
+                        _VideosTab(
+                          courseId: widget.courseId,
+                          videos: videos,
+                          isCourseFree: widget.isCourseFree,
+                          courseDetailsModel: state.courseDetailsModel,
+                          lectureDetailsModel: state.lectureDetailsModel,
+                        ),
+                      if (_withQuizzes)
+                        _McqTab(
+                          courseId: widget.courseId,
+                          isCourseFree: widget.isCourseFree,
+                          courseDetailsModel: state.courseDetailsModel,
+                          lectureDetailsModel: state.lectureDetailsModel,
+                          questions: state.lectureDetailsModel?.questions ?? [],
+                        ),
                     ],
                   );
                 },
@@ -410,13 +423,13 @@ class _FilesTab extends StatelessWidget {
                 // shape until they are known.
                 return state.getActiveCourses.isLoading
                     ? ContentListSkeleton(count: min(shownFiles.length, 6))
-                    : ListView.separated(
+                    : AdaptiveContentList(
                         physics: NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(16),
                         itemCount: shownFiles.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, i) {
-                          final url = shownFiles[i].fileUrl;
+                          // Downloads are keyed by the file's id: protected
+                          // files come without a link.
+                          final url = shownFiles[i].downloadKey;
                           final prefs = GetIt.I<PrefsRepository>();
                           final isGuest = prefs.isGuest || prefs.token == null;
                           final isLocked = isLectureFileLocked(
@@ -463,7 +476,7 @@ class _FilesTab extends StatelessWidget {
                                 context.pushPage(
                                   LectureViewer(
                                     lecture: shownFiles[i],
-                                    filePath: url!,
+                                    filePath: '',
                                     fromNetwork: true,
                                   ),
                                 );
@@ -472,9 +485,10 @@ class _FilesTab extends StatelessWidget {
                                   context,
                                 ).add(
                                   DownloadFileEvent(
-                                    fileUrl: url!,
+                                    fileUrl: url,
                                     fileType: 'file',
-                                    downloadUrl: url,
+                                    downloadUrl: shownFiles[i].fileUrl ?? '',
+                                    file: shownFiles[i],
                                     fileName: shownFiles[i].fileName,
                                     courseId: courseId,
                                     lectureId: lectureDetailsModel?.lecture?.id,
@@ -540,7 +554,7 @@ class _FilesTab extends StatelessWidget {
                                                   >(context)
                                                   .add(
                                                     CancelDownloadEvent(
-                                                      fileUrl: url!,
+                                                      fileUrl: url,
                                                       fileType: 'file',
                                                       fileName: shownFiles[i]
                                                           .fileName,

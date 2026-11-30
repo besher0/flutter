@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/platform/app_layout.dart';
+import 'teachers_grid.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../app/widgets/skeleton/skeleton.dart';
@@ -59,13 +61,9 @@ class TeachersGridSkeleton extends StatelessWidget {
         primary: false,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.symmetric(horizontal: paddingValue ?? 16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 15,
-          crossAxisSpacing: 15,
-          childAspectRatio: (173 / 225).r,
-        ),
-        itemCount: count,
+        gridDelegate: teachersGridDelegate(context),
+        // Enough to fill a wide window as well as a phone.
+        itemCount: AppLayout.isWide(context) ? count * 3 : count,
         itemBuilder: (_, _) => const TeacherCardSkeleton(),
       ),
     );

@@ -214,6 +214,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                           final item = years[index].courses![i];
                                           return CourseCard(
                                             title: item.name ?? '',
+                                            isFree: item.isFree ?? false,
+                                            makeScaleEffectLight: true,
                                             imageUrl: item.imageUrl ?? '',
                                             chips: [
                                               if (!(item.isFree ?? false))
@@ -300,6 +302,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                       return CourseCard(
                                         height: 230,
                                         title: item.name ?? '',
+                                        isFree: item.isFree ?? false,
                                         imageUrl: item.imageUrl ?? '',
                                         chips: [
                                           if (!(item.isFree ?? false))

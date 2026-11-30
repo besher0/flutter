@@ -22,8 +22,8 @@ List<StudentTab> studentTabs({bool? hidePaid}) => [
 
 typedef HomeNavItem = ({String label, String iconPath});
 
-/// The home tabs for this role, in order: the phone's bottom bar and the
-/// desktop's side rail show the same ones.
+/// The home tabs for this role, in order (the phone's bottom bar; the
+/// desktop has its sidebar, `desktop_shell.dart`).
 List<HomeNavItem> homeNavItems({required bool isStudent}) => isStudent
     ? [
         for (final tab in studentTabs())
@@ -51,68 +51,6 @@ List<HomeNavItem> homeNavItems({required bool isStudent}) => isStudent
         (label: 'كورساتي', iconPath: AppAssets.iconLayers),
         (label: 'ملفي', iconPath: AppAssets.iconUser),
       ];
-
-Widget _navIcon(
-  BuildContext context,
-  String iconPath, {
-  required bool active,
-}) => SvgPicture.asset(
-  iconPath,
-  height: 25,
-  colorFilter: ColorFilter.mode(
-    active ? Theme.of(context).colorScheme.primary : AppColors.greyNormal,
-    BlendMode.srcIn,
-  ),
-);
-
-/// Desktop: the home tabs as a side rail (on the right in RTL).
-class CoursatyNavigationRail extends StatelessWidget {
-  const CoursatyNavigationRail({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-    required this.isStudent,
-  });
-
-  final bool isStudent;
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = homeNavItems(isStudent: isStudent);
-    final primary = Theme.of(context).colorScheme.primary;
-    return NavigationRail(
-      selectedIndex: currentIndex.clamp(0, items.length - 1),
-      onDestinationSelected: onTap,
-      extended: MediaQuery.sizeOf(context).width >= 1200,
-      minExtendedWidth: 200,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      indicatorColor: primary.withValues(alpha: 0.12),
-      labelType: MediaQuery.sizeOf(context).width >= 1200
-          ? NavigationRailLabelType.none
-          : NavigationRailLabelType.all,
-      selectedLabelTextStyle: GoogleFonts.cairo(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: primary,
-      ),
-      unselectedLabelTextStyle: GoogleFonts.cairo(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.greyNormal,
-      ),
-      destinations: [
-        for (final item in items)
-          NavigationRailDestination(
-            icon: _navIcon(context, item.iconPath, active: false),
-            selectedIcon: _navIcon(context, item.iconPath, active: true),
-            label: Text(item.label),
-          ),
-      ],
-    );
-  }
-}
 
 class CoursatyBottomNavBar extends StatelessWidget {
   const CoursatyBottomNavBar({

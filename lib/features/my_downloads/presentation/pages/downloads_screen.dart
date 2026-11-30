@@ -1,4 +1,6 @@
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/presentation/bloc/my_downloads_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/presentation/bloc/my_downloads_state.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +46,32 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               if (state.courseIdToCourseDetailsReferences.isEmpty) {
                 return EmptyCoursesInDownloads();
               }
+              final courses = state.courseIdToCourseDetailsReferences.values
+                  .toList();
+              // Desktop: a grid of course cards (the phone's list stretched
+              // one card across the whole window).
+              if (AppLayout.isWide(context)) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: AdaptiveCardRow(
+                    height: 260,
+                    itemCount: courses.length,
+                    itemBuilder: (context, i) => CourseCard(
+                      height: 230,
+                      onTap: () => context.push(
+                        GRouter
+                            .config
+                            .applicationRoutes
+                            .downloadedCourseDetails,
+                        extra: courses[i],
+                      ),
+                      title: courses[i].course?.name ?? '',
+                      isFree: courses[i].course?.isFree ?? false,
+                      imageUrl: courses[i].course?.imageUrl ?? '',
+                    ),
+                  ),
+                );
+              }
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: state.courseIdToCourseDetailsReferences.keys.length,
@@ -64,6 +92,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       );
                     },
                     title: item.course?.name ?? '',
+                    isFree: item.course?.isFree ?? false,
                     imageUrl: item.course?.imageUrl ?? '',
                     // footer: Padding(
                     //   padding: const EdgeInsets.only(top: 8.0),

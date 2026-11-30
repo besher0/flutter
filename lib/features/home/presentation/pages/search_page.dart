@@ -38,9 +38,20 @@ class _SearchPageContentState extends State<SearchPageContent> {
     }
   }
 
+  // Kept from initState: looking the bloc up in dispose threw ("deactivated
+  // widget's ancestor") when the search closed.
+  late final HomeBloc _homeBloc = BlocProvider.of<HomeBloc>(context);
+
+  @override
+  void initState() {
+    super.initState();
+    _homeBloc;
+  }
+
   @override
   void dispose() {
-    BlocProvider.of<HomeBloc>(context).add(ClearSearchResultsEvent());
+    _homeBloc.add(ClearSearchResultsEvent());
+    controller.dispose();
     super.dispose();
   }
 
@@ -144,6 +155,7 @@ class _SearchPageContentState extends State<SearchPageContent> {
                                   final item = state.courses.items[index];
                                   return CourseCard(
                                     title: item.name ?? '',
+                                    isFree: item.isFree ?? false,
                                     imageUrl: item.imageUrl ?? '',
                                     height: 230,
                                     chips: [

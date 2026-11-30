@@ -53,7 +53,7 @@ class NotificationListSkeleton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: count,
         separatorBuilder: (_, _) =>
-            Divider(height: 1, color: AppColors.primaryLightTrack),
+            Divider(height: 1, color: Theme.of(context).colorScheme.outline),
         itemBuilder: (_, _) => const NotificationTileSkeleton(),
       ),
     );

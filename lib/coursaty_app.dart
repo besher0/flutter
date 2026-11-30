@@ -1,3 +1,5 @@
+import 'package:coursaty_student_and_teacher/core/security/windows_security.dart';
+import 'package:coursaty_student_and_teacher/core/platform/desktop_back_navigation.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
@@ -25,14 +27,8 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeSecurity();
-    });
   }
 
-  void _initializeSecurity() async {
-    // await ScreenCapturePolicy.instance.resetToAllowed();
-  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -51,7 +47,7 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     // Phones scale the 375-wide design to the screen. A desktop window is
     // drawn 1:1 (its own size as the design size): scaling the phone design
-    // to a 1280-wide window made everything about 3.4x too large.
+    // to a wide window made everything about 3.4x too large.
     return LayoutBuilder(
       builder: (context, constraints) => _withScreenUtil(
         AppPlatform.isDesktop && constraints.biggest.isFinite
@@ -97,7 +93,15 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
                       data: MediaQuery.of(
                         context,
                       ).copyWith(textScaler: TextScaler.noScaling),
-                      child: DesktopFrame(child: child!),
+                      // Desktop: Backspace / Alt+Left / the mouse's back
+                      // button go back, as in the explorer.
+                      // Windows: students' content is hidden from captures
+                      // and from extra screens (WindowsContentGuard).
+                      child: WindowsContentGuard(
+                        child: DesktopBackNavigation(
+                          child: DesktopFrame(child: child!),
+                        ),
+                      ),
                     );
                   },
                   supportedLocales: context.supportedLocales,

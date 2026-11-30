@@ -89,7 +89,12 @@ class _CoursatyPrimaryButtonState extends State<CoursatyPrimaryButton>
         color: widget.onPressed == null
             ? AppColors.greyNormal
             : theme.colorScheme.primary,
-        border: Border.all(color: AppColors.secondaryActive),
+        // The cream edge is soft on white; on the dark theme it is toned down.
+        border: Border.all(
+          color: theme.brightness == Brightness.dark
+              ? AppColors.secondaryActive.withValues(alpha: 0.25)
+              : AppColors.secondaryActive,
+        ),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [AppColors.buttonShadow],
       ),
@@ -160,13 +165,28 @@ class _CoursatySecondaryButtonState extends State<CoursatySecondaryButton>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final foreground = widget.foregroundColor ?? AppColors.greyDark;
+    // Dark theme: a soft tint with light text (the light grey block was
+    // glaring there).
+    final dark = theme.brightness == Brightness.dark;
+    final foreground =
+        widget.foregroundColor ??
+        (dark
+            ? theme.colorScheme.onSurface.withValues(alpha: 0.85)
+            : AppColors.greyDark);
     final enabled = widget.onPressed != null && !widget.isLoading;
     final button = Container(
       height: 50,
       decoration: BoxDecoration(
-        color: widget.color ?? AppColors.greyLight,
-        border: Border.all(color: Colors.black.withValues(alpha: 0.12)),
+        color:
+            widget.color ??
+            (dark
+                ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
+                : AppColors.greyLight),
+        border: Border.all(
+          color: dark
+              ? theme.colorScheme.outline
+              : Colors.black.withValues(alpha: 0.12),
+        ),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(

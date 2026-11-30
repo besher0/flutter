@@ -1,3 +1,5 @@
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'dart:developer';
@@ -69,6 +71,9 @@ class _TeacherCourseDetailsPageState extends State<TeacherCourseDetailsPage> {
       body: SafeArea(
         child: DefaultTabController(
           length: PaidContentPolicy.hidePaid ? 2 : 3,
+          // Opens on the lessons (what a teacher comes for); the details
+          // form is one tab away.
+          initialIndex: 1,
           child: Column(
             children: [
               _CourseTabs(),
@@ -102,9 +107,12 @@ class _TeacherCourseDetailsPageState extends State<TeacherCourseDetailsPage> {
                   return Expanded(
                     child: TabBarView(
                       children: [
-                        CourseDetailsSection(
-                          courseDetailsModel:
-                              state.teacherCourseDetailsResponseModel!,
+                        // Desktop: the form in a readable card.
+                        DesktopFormWidth(
+                          child: CourseDetailsSection(
+                            courseDetailsModel:
+                                state.teacherCourseDetailsResponseModel!,
+                          ),
                         ),
                         _LecturesTab(
                           onFailed: () {
@@ -212,7 +220,15 @@ class _LecturesTab extends StatelessWidget {
                       children: [
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final columns = 1;
+                            // Desktop: a grid of lessons (cards of at
+                            // least 340 px); the phone keeps one column.
+                            final columns = AppLayout.isWide(context)
+                                ? AdaptiveCardRow.desktopColumns(
+                                    constraints.maxWidth,
+                                    340,
+                                    10,
+                                  )
+                                : 1;
                             const spacing = 10.0;
                             final width =
                                 (constraints.maxWidth -
@@ -233,7 +249,9 @@ class _LecturesTab extends StatelessWidget {
                                       .lectures![i];
                                   return SizedBox(
                                     width: width,
-                                    height: 100,
+                                    height: AppLayout.isWide(context)
+                                        ? 92
+                                        : 100,
                                     child: _LectureTile(
                                       index: i,
                                       lecture: lecture,

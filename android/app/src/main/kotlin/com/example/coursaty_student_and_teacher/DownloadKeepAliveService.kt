@@ -82,7 +82,9 @@ class DownloadKeepAliveService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setSmallIcon(applicationInfo.icon)
+            // The logo's silhouette: the launcher icon showed as a white square.
+            .setSmallIcon(R.drawable.ic_stat_coursaty)
+            .setColor(getColor(R.color.notification_color))
             .setContentTitle("كورساتي")
             .setContentText("جارٍ تحميل الفيديو…")
             .setProgress(0, 0, true)

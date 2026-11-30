@@ -67,7 +67,9 @@ class TeachersRepositoryImp extends TeachersRepository
   }
 
   @override
-  Future<Either<Failure, TeacherRevenueModel>> getRevenue(RevenuePeriod period) {
+  Future<Either<Failure, TeacherRevenueModel>> getRevenue(
+    RevenuePeriod period,
+  ) {
     return handlingExceptionRequest(
       tryCall: () => remoteDataSource.getRevenue(period),
     );

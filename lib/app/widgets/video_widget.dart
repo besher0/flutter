@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 
 import 'playback_wakelock.dart';
+import 'player_setup_guard.dart';
 
 class VideoWidget extends StatefulWidget {
   const VideoWidget({super.key, required this.videoUrl});
@@ -38,7 +39,11 @@ class _MyVideoWidgetBetterPlayerState extends State<VideoWidget> {
         autoPlay: false,
         looping: false,
       ),
-      betterPlayerDataSource: betterPlayerDataSource,
+    );
+    startPlayerSource(
+      betterPlayerController,
+      betterPlayerDataSource,
+      reason: 'video preview setup',
     );
     _wakelock = PlaybackWakelock(betterPlayerController);
 

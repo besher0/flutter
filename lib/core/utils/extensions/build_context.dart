@@ -1,3 +1,5 @@
+import '../../../features/home/presentation/widgets/desktop_shell.dart';
+import '../../platform/app_layout.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -26,8 +28,16 @@ extension BuildContextExtension on BuildContext {
     Object? arguments,
   }) => navigator.pushNamed<T>(routeName, arguments: arguments);
 
-  Future<T?> pushPage<T extends Object>(Widget widget) =>
-      navigator.push<T>(MaterialPageRoute(builder: (_) => widget));
+  /// Desktop teacher: the page keeps the sidebar beside it
+  /// ([DesktopSidebarFrame]).
+  Future<T?> pushPage<T extends Object>(Widget widget) => navigator.push<T>(
+    MaterialPageRoute(
+      builder: (_) => DesktopSidebarFrame(
+        collapsible: widget is CollapsibleDesktopSidebar,
+        child: widget,
+      ),
+    ),
+  );
 
   Future<T?> cupertinoPushPage<T extends Object>(Widget widget) =>
       navigator.push<T>(CupertinoPageRoute(builder: (_) => widget));

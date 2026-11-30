@@ -2,6 +2,8 @@ import 'package:coursaty_student_and_teacher/app/widgets/zoomable_image.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/rating_widget.dart';
 import 'package:flutter/cupertino.dart';
 
+import '../../../../core/platform/app_layout.dart';
+
 class ImageHeader extends StatelessWidget {
   const ImageHeader({
     super.key,
@@ -20,7 +22,14 @@ class ImageHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Stack(
         children: [
-          ZoomableImage(imageUrl: image, height: 180, width: double.infinity),
+          // Desktop: taller and the whole image (it was a 180 px strip of a
+          // window-wide picture); phones as before.
+          ZoomableImage(
+            imageUrl: image,
+            height: AppLayout.isWide(context) ? 340 : 180,
+            width: double.infinity,
+            showWhole: AppLayout.isWide(context),
+          ),
           if (courseId != null)
             Positioned(
               left: 10,

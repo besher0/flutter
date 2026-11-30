@@ -1,4 +1,6 @@
 import 'package:coursaty_student_and_teacher/app/widgets/tint_chip.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -31,6 +33,9 @@ class LectureItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop: a larger name and number (the card is taller there, see
+    // `LectureGrid`).
+    final wide = AppLayout.isWide(context);
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -43,7 +48,7 @@ class LectureItem extends StatelessWidget {
           ),
         ],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryLightTrack),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         children: [
@@ -61,20 +66,22 @@ class LectureItem extends StatelessWidget {
               ),
               child: Center(
                 child: Padding(
-                  padding: HWEdgeInsets.symmetric(horizontal: 12.0),
+                  padding: wide
+                      ? const EdgeInsets.symmetric(horizontal: 18)
+                      : HWEdgeInsets.symmetric(horizontal: 12.0),
                   child: Text(
                     '${index + 1}',
                     style: GoogleFonts.cairo(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: Theme.of(context).colorScheme.onPrimary,
-                      fontSize: 16,
+                      fontSize: wide ? 22 : 16,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: wide ? 16 : 10),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 10),
@@ -87,24 +94,35 @@ class LectureItem extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.cairo(
-                      fontSize: 16,
+                      fontSize: wide ? 19 : 16,
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  10.verticalSpace,
-                  StudyStatsChips(
-                    videosCount: videosCount,
-                    durationSeconds: videosDurationSeconds,
-                    isForVideoCard: false,
-                  ),
+                  // Videos only (none for students on Windows).
+                  if (LessonContentPolicy.videosAvailable) ...[
+                    10.verticalSpace,
+                    StudyStatsChips(
+                      videosCount: videosCount,
+                      durationSeconds: videosDurationSeconds,
+                      isForVideoCard: false,
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-          if (trailing != null) ...[trailing!, 6.horizontalSpace],
+          if (trailing != null) ...[trailing!],
           if (onEdit != null) ...{
-            IconButton(onPressed: onEdit, icon: Icon(Icons.edit)),
+            IconButton(
+              onPressed: onEdit,
+              tooltip: 'تعديل',
+              icon: Icon(
+                Icons.edit_outlined,
+                size: 22,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
           },
           if (onDelete != null) ...{
             IconButton(

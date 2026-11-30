@@ -14,6 +14,9 @@ abstract final class PressScale {
 
   /// Selectable cards, answers and list rows.
   static const double card = 0.96;
+
+  /// Selectable light cards , horizontal courses list in courses screen
+  static const double lightCard = 0.98;
 }
 
 /// Shrinks [child] slightly while a finger is on it and springs it back on
@@ -126,6 +129,7 @@ class AppPressable extends StatelessWidget {
     this.semanticLabel,
     this.selected,
     this.toggled,
+    this.makeScaleEffectLight = false,
   });
 
   final Widget child;
@@ -137,6 +141,7 @@ class AppPressable extends StatelessWidget {
   final String? semanticLabel;
   final bool? selected;
   final bool? toggled;
+  final bool makeScaleEffectLight;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +153,7 @@ class AppPressable extends StatelessWidget {
       button: true,
       child: AppPressScale(
         enabled: enabled,
-        scale: scale,
+        scale: makeScaleEffectLight ? PressScale.lightCard : scale,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(

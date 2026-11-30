@@ -31,6 +31,31 @@ class CustomerServiceModel {
     this.instagramUrl,
   });
 
+  /// A Telegram chat with the technical-support number (the one the admin
+  /// sets): `t.me/+963…`. Null without a usable number.
+  String? get technicalSupportTelegramUrl {
+    final phone = telegramPhone(technicalSupportPhone);
+    return phone == null ? null : 'https://t.me/$phone';
+  }
+
+  /// "0984412188" → "+963984412188" (Syrian numbers); a number already in
+  /// international form keeps its country code. Null when it isn't a phone.
+  static String? telegramPhone(String? raw) {
+    if (raw == null) return null;
+    // Arabic-Indic digits too («٠٩٨…»).
+    final ascii = raw.replaceAllMapped(
+      RegExp('[٠-٩]'),
+      (m) => '${m.group(0)!.codeUnitAt(0) - 0x0660}',
+    );
+    final digits = ascii.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 9) return null;
+    if (ascii.trim().startsWith('+')) return '+$digits';
+    if (digits.startsWith('00')) return '+${digits.substring(2)}';
+    if (digits.startsWith('963')) return '+$digits';
+    if (digits.startsWith('0')) return '+963${digits.substring(1)}';
+    return '+963$digits';
+  }
+
   CustomerServiceModel copyWith({
     String? technicalSupportPhone,
     String? contactSupportPhone,

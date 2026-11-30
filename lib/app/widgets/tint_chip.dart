@@ -16,13 +16,12 @@ class TintChip extends StatelessWidget {
     super.key,
     required this.iconPath,
     required this.text,
-    this.tone = ChipTone.teal, required this.isForVideoCard,
+    this.tone = ChipTone.teal,
   });
 
   final String iconPath;
   final String text;
   final ChipTone tone;
-  final bool isForVideoCard;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +37,7 @@ class TintChip extends StatelessWidget {
             ChipTone.amber => const Color(0xFF9A6418),
           };
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: isForVideoCard ? 8 : 10, vertical: isForVideoCard ? 2 : 4),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: base.withValues(alpha: dark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(20),
@@ -48,7 +47,7 @@ class TintChip extends StatelessWidget {
         children: [
           SvgPicture.asset(
             iconPath,
-            height: isForVideoCard ? 12 : 14,
+            height: 13,
             colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
           ),
           const SizedBox(width: 5),
@@ -56,7 +55,7 @@ class TintChip extends StatelessWidget {
             text,
             maxLines: 1,
             style: GoogleFonts.cairo(
-              fontSize: isForVideoCard ? 10 : 12,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: foreground,
               height: 1.4,
@@ -77,13 +76,18 @@ String? formatStudyDuration(int? seconds) {
   final rest = minutes % 60;
   if (hours == 0) return '$rest د';
   if (rest == 0) return '$hours ساعة';
-  return '$hours ساعة و$rest د';
+  return '$hours ساعة و $rest د';
 }
 
 /// The chips under a lesson's or a video's title: video count (lessons only)
 /// and total length. Nothing when there is nothing to show.
 class StudyStatsChips extends StatelessWidget {
-  const StudyStatsChips({super.key, this.videosCount, this.durationSeconds , this.isForVideoCard = true});
+  const StudyStatsChips({
+    super.key,
+    this.videosCount,
+    this.durationSeconds,
+    this.isForVideoCard = true,
+  });
 
   final bool isForVideoCard;
   final int? videosCount;
@@ -103,13 +107,12 @@ class StudyStatsChips extends StatelessWidget {
         runSpacing: 6,
         children: [
           if (count != null && count > 0)
-            TintChip(iconPath: AppAssets.iconPlayCircle, text: '$count فيديو' , isForVideoCard: isForVideoCard),
+            TintChip(iconPath: AppAssets.iconPlayCircle, text: '$count فيديو'),
           if (duration != null)
             TintChip(
               iconPath: AppAssets.iconTimer,
               text: duration,
               tone: ChipTone.amber,
-                isForVideoCard: isForVideoCard ,
             ),
         ],
       ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
 import 'package:flutter/material.dart';
@@ -96,8 +98,9 @@ class _ActivateCodeDialogState extends State<ActivateCodeDialog> {
       child: Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        // The phone's width, at most 480 (it spread across a desktop window).
         child: SizedBox(
-          width: 1.sw,
+          width: math.min(1.sw, 480),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(

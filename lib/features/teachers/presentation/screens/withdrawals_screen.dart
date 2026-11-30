@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../widgets/teachers_skeletons.dart';
+import '../../../../app/widgets/revenue_widgets.dart';
 import '../../../../app/widgets/loading_indicator/inline_loader.dart';
 import '../../../../app/widgets/try_again_widget.dart';
 
@@ -131,6 +132,7 @@ class _TeacherWithdrawalsScreenState extends State<TeacherWithdrawalsScreen> {
   }
 }
 
+/// The totals, as the revenue page's figure tiles.
 class _WithdrawalSummaryCard extends StatelessWidget {
   const _WithdrawalSummaryCard({required this.model});
 
@@ -138,81 +140,35 @@ class _WithdrawalSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: context.colorScheme.surface,
-        border: Border(right: BorderSide(color: context.colorScheme.primary)),
-        boxShadow: [
-          BoxShadow(
-            color: context.colorScheme.primary.withValues(alpha: 0.2),
-            offset: const Offset(0, 4),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ملخص الأرباح والسحوبات',
-              style: GoogleFonts.cairo(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: context.colorScheme.primary,
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoItem(
-                    title: 'إجمالي الأرباح',
-                    value:
-                        'ل.س ${(model?.teacherEarnings ?? 0).toStringAsFixed(2)}',
-                  ),
-                ),
-
-                Expanded(
-                  child: _InfoItem(
-                    title: 'المبلغ المسحوب',
-                    value: 'ل.س ${(model?.withdrawnAmount ?? 0).toString()}',
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoItem(
-                    title: 'المبلغ المتبقي',
-                    value:
-                        'ل.س ${(model?.remainingAmount ?? 0).toStringAsFixed(2)}',
-                  ),
-                ),
-
-                Expanded(
-                  child: _InfoItem(
-                    title: 'عدد السحوبات',
-                    value: '${model?.pagination?.total ?? 0}',
-                  ),
-                ),
-              ],
-            ),
-          ],
+    return RevenueStatGrid(
+      stats: [
+        RevenueStat(
+          'إجمالي الأرباح',
+          '${(model?.teacherEarnings ?? 0).toStringAsFixed(2)} ل.س',
+          Icons.trending_up_rounded,
         ),
-      ),
+        RevenueStat(
+          'المبلغ المتبقي',
+          '${(model?.remainingAmount ?? 0).toStringAsFixed(2)} ل.س',
+          Icons.account_balance_wallet_rounded,
+          hint: 'المتاح للسحب',
+        ),
+        RevenueStat(
+          'المبلغ المسحوب',
+          '${model?.withdrawnAmount ?? 0} ل.س',
+          Icons.call_made_rounded,
+        ),
+        RevenueStat(
+          'عدد السحوبات',
+          '${model?.pagination?.total ?? 0}',
+          Icons.receipt_long_rounded,
+        ),
+      ],
     );
   }
 }
 
+/// One withdrawal: amount, date and reference, with its status.
 class _WithdrawalCard extends StatelessWidget {
   const _WithdrawalCard({required this.withdrawal, required this.index});
 
@@ -221,144 +177,92 @@ class _WithdrawalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (index & 1 == 0)
-        ? context.colorScheme.primary
-        : AppColors.secondary;
-
+    final scheme = context.colorScheme;
+    final status = _statusColor(withdrawal.status, scheme);
     return Container(
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: context.colorScheme.surface,
-        border: Border(right: BorderSide(color: color)),
-        boxShadow: [
-          BoxShadow(
-            color: context.colorScheme.primary.withValues(alpha: 0.2),
-            offset: const Offset(0, 4),
-            blurRadius: 10,
+        borderRadius: BorderRadius.circular(16),
+        color: scheme.surface,
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: status.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.payments_rounded, color: status),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${withdrawal.amount ?? 0} ل.س',
+                  style: GoogleFonts.cairo(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                    height: 1.3,
+                  ),
+                ),
+                Text(
+                  'تاريخ السحب: ${_formatDate(withdrawal.createdAt)}',
+                  style: GoogleFonts.cairo(
+                    fontSize: 13,
+                    color: AppColors.greyDark,
+                  ),
+                ),
+                if (withdrawal.id != null)
+                  Text(
+                    'رقم العملية: ${withdrawal.id}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11.5,
+                      color: AppColors.greyDark,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: status.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              _mapStatus(withdrawal.status),
+              style: GoogleFonts.cairo(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: status,
+              ),
+            ),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// رقم السحب
-            Text(
-              'عملية سحب مالية',
-              style: GoogleFonts.cairo(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            _SingleLineInfo(title: 'رقم العملية', value: withdrawal.id ?? '-'),
-
-            const SizedBox(height: 10),
-
-            _SingleLineInfo(
-              title: 'تاريخ السحب',
-              value: _formatDate(withdrawal.createdAt),
-            ),
-
-            const SizedBox(height: 18),
-
-            Text(
-              'تفاصيل السحب',
-              style: GoogleFonts.cairo(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.greyNormal,
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoItem(
-                    title: 'المبلغ',
-                    value: 'ل.س ${(withdrawal.amount ?? 0).toString()}',
-                  ),
-                ),
-
-                Expanded(
-                  child: _InfoItem(
-                    title: 'الحالة',
-                    value: _mapStatus(withdrawal.status),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-class _InfoItem extends StatelessWidget {
-  const _InfoItem({required this.title, required this.value});
-
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.cairo(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.greyNormal,
-          ),
-        ),
-
-        const SizedBox(height: 6),
-
-        Text(
-          value,
-          style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w400),
-        ),
-      ],
-    );
-  }
-}
-
-class _SingleLineInfo extends StatelessWidget {
-  const _SingleLineInfo({required this.title, required this.value});
-
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          '$title: ',
-          style: GoogleFonts.cairo(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.greyNormal,
-          ),
-        ),
-
-        Expanded(
-          child: Text(
-            value,
-            style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    );
+Color _statusColor(String? status, ColorScheme scheme) {
+  switch (status?.toLowerCase()) {
+    case 'pending':
+      return AppColors.secondary;
+    case 'rejected':
+      return AppColors.red;
+    case 'approved':
+      return const Color(0xFF2E9E5B);
+    default:
+      return scheme.primary;
   }
 }
 

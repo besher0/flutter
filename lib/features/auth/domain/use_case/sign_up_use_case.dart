@@ -44,7 +44,9 @@ class ParamSignUp {
     "password": password,
     "userableType": userableType,
     "gender": gender,
-    "fcmToken": NotificationProcess.myFcmToken,
+    // Empty on Windows (no Firebase): never wipe the phone's token.
+    if (NotificationProcess.myFcmToken.isNotEmpty)
+      "fcmToken": NotificationProcess.myFcmToken,
     // A student account is bound to the device it is created on.
     if (userableType == 'STUDENT')
       "loginDeviceId": DeviceInfoService.getLoginDeviceId(),

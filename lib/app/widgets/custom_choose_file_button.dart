@@ -4,6 +4,7 @@ import 'package:coursaty_student_and_teacher/core/common/helper/helper_functions
 import 'package:coursaty_student_and_teacher/core/theme/app_colors.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/bloc/course_content_management_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,6 +12,9 @@ import '../../../core/utils/theme_state.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:file_picker/file_picker.dart';
+
+import '../../core/platform/app_platform.dart';
+import 'file_drop_zone.dart';
 
 class CustomChooseFileButton extends StatefulWidget {
   const CustomChooseFileButton({
@@ -46,6 +50,9 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
     setState(() => _picking = true);
     try {
       await _pickFileNow();
+    } on PlatformException catch (error) {
+      // already_active: the picker still holds an earlier request.
+      debugPrint('file picker: ${error.code}');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -73,6 +80,58 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
     widget.choosedFile.value = file;
   }
 
+  /// Desktop: videos and PDF files can also be dragged from the explorer
+  /// ([FileDropZone]); images keep the plain button.
+  bool get _useDropZone => AppPlatform.isDesktop && !widget.usedForImage;
+
+  Widget _dropZone(BuildContext context) {
+    final kind = widget.usedForFile ? DropFileKind.pdf : DropFileKind.video;
+    if (kind == DropFileKind.pdf) {
+      return ValueListenableBuilder<XFile?>(
+        valueListenable: widget.choosedFile,
+        builder: (context, file, _) => FileDropZone(
+          kind: kind,
+          file: file,
+          picking: _picking,
+          onPick: _pickFile,
+          onFile: (dropped) => widget.choosedFile.value = dropped,
+          onClear: () => widget.choosedFile.value = null,
+        ),
+      );
+    }
+    // The chosen video lives in the bloc (it survives leaving the page while
+    // it uploads); choosing one goes through [choosedFile] as before.
+    return BlocBuilder<
+      CourseContentManagementBloc,
+      CourseContentManagementState
+    >(
+      buildWhen: (p, c) =>
+          p.currentlyUploadingFile?.path != c.currentlyUploadingFile?.path ||
+          p.uploadingProgress != c.uploadingProgress,
+      builder: (context, state) {
+        final file = state.currentlyUploadingFile;
+        final uploading =
+            file != null && state.uploadingProgress.containsKey(file.path);
+        return FileDropZone(
+          kind: kind,
+          file: file,
+          picking: _picking,
+          lockedReason: uploading
+              ? 'جارٍ رفع هذا الفيديو، ألغِ الرفع أولاً لتغييره'
+              : null,
+          onPick: _pickFile,
+          onFile: (dropped) => widget.choosedFile.value = dropped,
+          onClear: () {
+            widget.choosedFile.value = null;
+            context.read<CourseContentManagementBloc>().add(
+              VideoSelectedEvent(file: null),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -85,90 +144,96 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
         10.verticalSpace,
         Column(
           children: [
-            InkWell(
-              onTap: _pickFile,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.greyLight, width: 0.5),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.only(
-                          topRight: Radius.circular(6),
-                          bottomRight: Radius.circular(6),
+            if (_useDropZone)
+              // The whole form's width (the column would size it to its
+              // content).
+              SizedBox(width: double.infinity, child: _dropZone(context))
+            else
+              InkWell(
+                onTap: _pickFile,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: colorScheme.outline),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.only(
+                            topRight: Radius.circular(6),
+                            bottomRight: Radius.circular(6),
+                          ),
+                          color: colorScheme.primary.withValues(alpha: 0.10),
                         ),
-                        color: AppColors.greyLight,
+                        child: Text(
+                          "رفع ${widget.usedForFile
+                              ? "ملف"
+                              : widget.usedForImage
+                              ? "صورة"
+                              : "فيديو"}",
+                          style: GoogleFonts.cairo(fontSize: 14),
+                        ),
                       ),
-                      child: Text(
-                        "رفع ${widget.usedForFile
-                            ? "ملف"
-                            : widget.usedForImage
-                            ? "صورة"
-                            : "فيديو"}",
-                        style: GoogleFonts.cairo(fontSize: 14),
-                      ),
-                    ),
-                    // Takes the rest of the row (was `1.sw - 150`, which on a
-                    // desktop window is wider than the form and overflowed).
-                    Expanded(
-                      child: ValueListenableBuilder<XFile?>(
-                        valueListenable: widget.choosedFile,
-                        builder: (context, file, _) {
-                          if (_picking) {
+                      // Takes the rest of the row (was `1.sw - 150`, which on a
+                      // desktop window is wider than the form and overflowed).
+                      Expanded(
+                        child: ValueListenableBuilder<XFile?>(
+                          valueListenable: widget.choosedFile,
+                          builder: (context, file, _) {
+                            if (_picking) {
+                              return Container(
+                                padding: EdgeInsets.all(5),
+                                child: Row(
+                                  children: [
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    8.horizontalSpace,
+                                    Flexible(
+                                      child: Text(
+                                        widget.usedForImage ||
+                                                widget.usedForFile
+                                            ? "جارٍ تجهيز الملف…"
+                                            : "جارٍ تجهيز الفيديو من الذاكرة…",
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.cairo(fontSize: 14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
                             return Container(
                               padding: EdgeInsets.all(5),
-                              child: Row(
-                                children: [
-                                  const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                  8.horizontalSpace,
-                                  Flexible(
-                                    child: Text(
-                                      widget.usedForImage || widget.usedForFile
-                                          ? "جارٍ تجهيز الملف…"
-                                          : "جارٍ تجهيز الفيديو من الذاكرة…",
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.cairo(fontSize: 14),
-                                    ),
-                                  ),
-                                ],
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.circular(6),
+                                  bottomLeft: Radius.circular(6),
+                                ),
+                              ),
+                              child: Text(
+                                file == null ? "إضافة ملف" : file.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.cairo(
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 16,
+                                ),
                               ),
                             );
-                          }
-                          return Container(
-                            padding: EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(6),
-                                bottomLeft: Radius.circular(6),
-                              ),
-                            ),
-                            child: Text(
-                              file == null ? "إضافة ملف" : file.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.cairo(
-                                fontWeight: FontWeight.w400,
-                                fontSize: 16,
-                              ),
-                            ),
-                          );
-                        },
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
             10.verticalSpace,
             ValueListenableBuilder(
               valueListenable: widget.choosedFile,
@@ -192,7 +257,7 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
                             builder: (context, snapshot) {
                               if (snapshot.connectionState ==
                                   ConnectionState.done) {
-                                return snapshot.data == null
+                                return snapshot.data == null || _useDropZone
                                     ? SizedBox.shrink()
                                     : Text("حجم الملف: ${snapshot.data!}");
                               }
@@ -231,7 +296,7 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
                               builder: (context, snapshot) {
                                 if (snapshot.connectionState ==
                                     ConnectionState.done) {
-                                  return snapshot.data == null
+                                  return snapshot.data == null || _useDropZone
                                       ? SizedBox.shrink()
                                       : Text("حجم الملف: ${snapshot.data!}");
                                 }

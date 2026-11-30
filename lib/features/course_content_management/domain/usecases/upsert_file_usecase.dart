@@ -37,7 +37,9 @@ class UpsertFileParams {
 
   Map<String, dynamic> get data => {
     "fileName": fileName,
-    "fileUrl": fileUrl,
+    // Only a new upload sends a link: with file protection on the app never
+    // has the stored one, and an empty value must not replace it.
+    if (fileUrl != null && fileUrl!.isNotEmpty) "fileUrl": fileUrl,
     "isFree": isFree,
     if (sortOrder != null) "sortOrder": int.parse(sortOrder!),
     "fileType": "pdf",

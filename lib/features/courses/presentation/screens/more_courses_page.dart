@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/utils/responsive_padding.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/course_model.dart';
 import 'package:flutter/material.dart';
@@ -91,7 +92,7 @@ class _MoreCoursesPageState extends State<MoreCoursesPage> {
                     onRefresh: () async {
                       _getCoursesWithFiltering(reset: true);
                     },
-                    child: ListView.separated(
+                    child: AdaptiveCardGrid(
                       padding: HWEdgeInsets.symmetric(
                         horizontal: 15,
                         vertical: 15,
@@ -101,6 +102,7 @@ class _MoreCoursesPageState extends State<MoreCoursesPage> {
                         return CourseCard(
                           height: 230,
                           title: item.name ?? '',
+                          isFree: item.isFree ?? false,
                           imageUrl: item.imageUrl ?? '',
                           chips: [
                             if (!(item.isFree ?? false))

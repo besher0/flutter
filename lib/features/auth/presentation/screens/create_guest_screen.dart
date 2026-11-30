@@ -11,6 +11,7 @@ import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../app/widgets/coursaty_dropdown.dart';
 import '../../../../app/widgets/logout_confirmation_dialog.dart';
 import '../../../../core/common/helper/show_message.dart';
+import '../../../../core/platform/app_layout.dart';
 import '../../../../core/routes/router.dart';
 import '../../../../core/storage/prefs_repository.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
@@ -153,121 +154,236 @@ class _CreateGuestScreenState extends State<CreateGuestScreen> {
         onBackTap: () => context.pop(),
       ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+      // Desktop: a form card of a readable width, like the other forms.
+      body: DesktopFormWidth(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
-        child: Form(
-          key: _formKey,
+          child: Form(
+            key: _formKey,
 
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
 
-            children: [
-              const SizedBox(height: 40),
+              children: [
+                const SizedBox(height: 40),
 
-              if (!widget.forYearOnly) ...{
-                /// university
-                BlocBuilder<AuthBloc, AuthState>(
-                  builder: (context, state) {
-                    return !state.getUniversities.isSuccess
-                        ? FieldLoadingPlaceholder(
-                            labelWidth: 60,
-                            failed: state.getUniversities.isFailed,
-                            onRetry: () => BlocProvider.of<AuthBloc>(
-                              context,
-                            ).add(GetUniversitiesEvent()),
-                          )
-                        : CoursatyDropdown<String>(
-                            label: 'الجامعة',
-                            hint: 'الجامعة',
-
-                            value: universityController.text.isEmpty
-                                ? null
-                                : universityController.text,
-
-                            validator: _requiredValidator,
-                            onChanged: (item) {
-                              if (item == null) return;
-
-                              universityController.text = item;
-
-                              collegeController.text = '';
-                              departmentController.text = '';
-                              yearController.text = '';
-
-                              BlocProvider.of<AuthBloc>(
+                if (!widget.forYearOnly) ...{
+                  /// university
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      return !state.getUniversities.isSuccess
+                          ? FieldLoadingPlaceholder(
+                              labelWidth: 60,
+                              failed: state.getUniversities.isFailed,
+                              onRetry: () => BlocProvider.of<AuthBloc>(
                                 context,
-                              ).add(GetCollegesEvent(universityId: item));
-                            },
+                              ).add(GetUniversitiesEvent()),
+                            )
+                          : CoursatyDropdown<String>(
+                              label: 'الجامعة',
+                              hint: 'الجامعة',
 
-                            items:
-                                state.universitiesResponseModel
-                                    ?.map(
-                                      (item) => DropdownMenuItem<String>(
-                                        value: item.id,
-                                        child: Text(item.name ?? ''),
-                                      ),
-                                    )
-                                    .toList() ??
-                                [],
-                          );
-                  },
-                ),
+                              value: universityController.text.isEmpty
+                                  ? null
+                                  : universityController.text,
 
-                const SizedBox(height: 16),
+                              validator: _requiredValidator,
+                              onChanged: (item) {
+                                if (item == null) return;
 
-                /// colleges
+                                universityController.text = item;
+
+                                collegeController.text = '';
+                                departmentController.text = '';
+                                yearController.text = '';
+
+                                BlocProvider.of<AuthBloc>(
+                                  context,
+                                ).add(GetCollegesEvent(universityId: item));
+                              },
+
+                              items:
+                                  state.universitiesResponseModel
+                                      ?.map(
+                                        (item) => DropdownMenuItem<String>(
+                                          value: item.id,
+                                          child: Text(item.name ?? ''),
+                                        ),
+                                      )
+                                      .toList() ??
+                                  [],
+                            );
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  /// colleges
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      if (state.getColleges.isInit) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return !state.getColleges.isSuccess
+                          ? FieldLoadingPlaceholder(
+                              labelWidth: 50,
+                              failed: state.getColleges.isFailed,
+                              onRetry: () =>
+                                  BlocProvider.of<AuthBloc>(context).add(
+                                    GetCollegesEvent(
+                                      universityId: universityController.text,
+                                    ),
+                                  ),
+                            )
+                          : CoursatyDropdown<String>(
+                              label: 'الكلية',
+                              hint: 'الكلية',
+
+                              value: collegeController.text.isEmpty
+                                  ? null
+                                  : collegeController.text,
+
+                              validator: _requiredValidator,
+
+                              onChanged: (item) {
+                                if (item == null) return;
+
+                                collegeController.text = item;
+
+                                departmentController.text = '';
+                                yearController.text = '';
+
+                                BlocProvider.of<AuthBloc>(
+                                  context,
+                                ).add(GetDepartmentsEvent(collegeId: item));
+
+                                BlocProvider.of<AuthBloc>(
+                                  context,
+                                ).add(GetAcademicYearsEvent(collegeId: item));
+                              },
+
+                              items:
+                                  state.collegesResponseModel
+                                      ?.map(
+                                        (item) => DropdownMenuItem<String>(
+                                          value: item.id,
+                                          child: Text(item.name ?? ''),
+                                        ),
+                                      )
+                                      .toList() ??
+                                  [],
+                            );
+                    },
+                  ),
+
+                  15.verticalSpace,
+
+                  /// departments
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      if (state.getDepartments.isInit) {
+                        return const SizedBox.shrink();
+                      }
+
+                      if (!state.getDepartments.isSuccess) {
+                        return FieldLoadingPlaceholder(
+                          labelWidth: 50,
+                          failed: state.getDepartments.isFailed,
+                          onRetry: () => BlocProvider.of<AuthBloc>(context).add(
+                            GetDepartmentsEvent(
+                              collegeId: collegeController.text,
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (state.departmentsResponseModel == null ||
+                          state.departmentsResponseModel!.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return CoursatyDropdown<String>(
+                        label: 'القسم',
+                        hint: 'القسم',
+
+                        value: departmentController.text.isEmpty
+                            ? null
+                            : departmentController.text,
+
+                        validator: _requiredValidator,
+
+                        onChanged: (item) {
+                          if (item == null) return;
+
+                          departmentController.text = item;
+                        },
+
+                        items:
+                            state.departmentsResponseModel
+                                ?.map(
+                                  (item) => DropdownMenuItem<String>(
+                                    value: item.id,
+                                    child: Text(item.name ?? ''),
+                                  ),
+                                )
+                                .toList() ??
+                            [],
+                      );
+                    },
+                  ),
+
+                  15.verticalSpace,
+                },
+
+                /// years
                 BlocBuilder<AuthBloc, AuthState>(
                   builder: (context, state) {
-                    if (state.getColleges.isInit) {
-                      return const SizedBox.shrink();
+                    if (state.getYears.isInit) {
+                      return SizedBox.shrink();
                     }
 
-                    return !state.getColleges.isSuccess
+                    return !state.getYears.isSuccess
                         ? FieldLoadingPlaceholder(
                             labelWidth: 50,
-                            failed: state.getColleges.isFailed,
+                            failed: state.getYears.isFailed,
                             onRetry: () =>
                                 BlocProvider.of<AuthBloc>(context).add(
-                                  GetCollegesEvent(
-                                    universityId: universityController.text,
+                                  GetAcademicYearsEvent(
+                                    collegeId: collegeController.text,
                                   ),
                                 ),
                           )
-                        : CoursatyDropdown<String>(
-                            label: 'الكلية',
-                            hint: 'الكلية',
+                        : CoursatyDropdown<AcademicYearsResponseModel>(
+                            label: 'السنة',
+                            hint: 'السنة',
 
-                            value: collegeController.text.isEmpty
-                                ? null
-                                : collegeController.text,
+                            value: state.academicYearsResponseModel
+                                ?.where((e) => e.id == yearController.text)
+                                .firstOrNull,
 
                             validator: _requiredValidator,
 
                             onChanged: (item) {
                               if (item == null) return;
 
-                              collegeController.text = item;
-
-                              departmentController.text = '';
-                              yearController.text = '';
-
-                              BlocProvider.of<AuthBloc>(
-                                context,
-                              ).add(GetDepartmentsEvent(collegeId: item));
-
-                              BlocProvider.of<AuthBloc>(
-                                context,
-                              ).add(GetAcademicYearsEvent(collegeId: item));
+                              yearController.text = item.id ?? '';
                             },
 
                             items:
-                                state.collegesResponseModel
+                                state.academicYearsResponseModel
                                     ?.map(
-                                      (item) => DropdownMenuItem<String>(
-                                        value: item.id,
-                                        child: Text(item.name ?? ''),
-                                      ),
+                                      (item) =>
+                                          DropdownMenuItem<
+                                            AcademicYearsResponseModel
+                                          >(
+                                            value: item,
+
+                                            child: Text(
+                                              item.academicYear?.yearName ?? '',
+                                            ),
+                                          ),
                                     )
                                     .toList() ??
                                 [],
@@ -275,182 +391,72 @@ class _CreateGuestScreenState extends State<CreateGuestScreen> {
                   },
                 ),
 
-                15.verticalSpace,
+                const SizedBox(height: 24),
 
-                /// departments
-                BlocBuilder<AuthBloc, AuthState>(
+                BlocConsumer<AuthBloc, AuthState>(
+                  listenWhen: (p, c) =>
+                      p.getOrCreateGuest != c.getOrCreateGuest,
+
+                  buildWhen: (p, c) => p.getOrCreateGuest != c.getOrCreateGuest,
+
+                  listener: (context, state) {
+                    if (state.getOrCreateGuest.isFailed) {
+                      showMessage(state.errorMessage);
+                    }
+
+                    if (state.getOrCreateGuest.isSuccess) {
+                      _guestSuccess(context);
+                    }
+                  },
+
                   builder: (context, state) {
-                    if (state.getDepartments.isInit) {
-                      return const SizedBox.shrink();
-                    }
+                    return CoursatyPrimaryButton(
+                      isLoading: state.getOrCreateGuest.isLoading,
+                      label: 'المتابعة',
 
-                    if (!state.getDepartments.isSuccess) {
-                      return FieldLoadingPlaceholder(
-                        labelWidth: 50,
-                        failed: state.getDepartments.isFailed,
-                        onRetry: () => BlocProvider.of<AuthBloc>(context).add(
-                          GetDepartmentsEvent(
-                            collegeId: collegeController.text,
+                      onPressed: () {
+                        FocusScope.of(context).unfocus();
+
+                        final isValid =
+                            _formKey.currentState?.validate() ?? false;
+
+                        if (!isValid) {
+                          return;
+                        }
+
+                        /// extra protection
+                        if (_hasEmptyRequiredFields()) {
+                          showMessage(_requiredFieldsMessage());
+                          return;
+                        }
+
+                        /// no changes in edit mode
+                        if (widget.forEdit && !_didChangeAnything) {
+                          showMessage("لم تقم بتغيير أي معلومات");
+                          return;
+                        }
+
+                        BlocProvider.of<AuthBloc>(context).add(
+                          CreateGuestEvent(
+                            params: CreateGuestAccountParams(
+                              universityId: universityController.text,
+
+                              collegeId: collegeController.text,
+
+                              departmentId: departmentController.text,
+
+                              yearCollegeId: yearController.text,
+                            ),
                           ),
-                        ),
-                      );
-                    }
-
-                    if (state.departmentsResponseModel == null ||
-                        state.departmentsResponseModel!.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-
-                    return CoursatyDropdown<String>(
-                      label: 'القسم',
-                      hint: 'القسم',
-
-                      value: departmentController.text.isEmpty
-                          ? null
-                          : departmentController.text,
-
-                      validator: _requiredValidator,
-
-                      onChanged: (item) {
-                        if (item == null) return;
-
-                        departmentController.text = item;
+                        );
                       },
-
-                      items:
-                          state.departmentsResponseModel
-                              ?.map(
-                                (item) => DropdownMenuItem<String>(
-                                  value: item.id,
-                                  child: Text(item.name ?? ''),
-                                ),
-                              )
-                              .toList() ??
-                          [],
                     );
                   },
                 ),
 
-                15.verticalSpace,
-              },
-
-              /// years
-              BlocBuilder<AuthBloc, AuthState>(
-                builder: (context, state) {
-                  if (state.getYears.isInit) {
-                    return SizedBox.shrink();
-                  }
-
-                  return !state.getYears.isSuccess
-                      ? FieldLoadingPlaceholder(
-                          labelWidth: 50,
-                          failed: state.getYears.isFailed,
-                          onRetry: () => BlocProvider.of<AuthBloc>(context).add(
-                            GetAcademicYearsEvent(
-                              collegeId: collegeController.text,
-                            ),
-                          ),
-                        )
-                      : CoursatyDropdown<AcademicYearsResponseModel>(
-                          label: 'السنة',
-                          hint: 'السنة',
-
-                          value: state.academicYearsResponseModel
-                              ?.where((e) => e.id == yearController.text)
-                              .firstOrNull,
-
-                          validator: _requiredValidator,
-
-                          onChanged: (item) {
-                            if (item == null) return;
-
-                            yearController.text = item.id ?? '';
-                          },
-
-                          items:
-                              state.academicYearsResponseModel
-                                  ?.map(
-                                    (item) =>
-                                        DropdownMenuItem<
-                                          AcademicYearsResponseModel
-                                        >(
-                                          value: item,
-
-                                          child: Text(
-                                            item.academicYear?.yearName ?? '',
-                                          ),
-                                        ),
-                                  )
-                                  .toList() ??
-                              [],
-                        );
-                },
-              ),
-
-              const SizedBox(height: 24),
-
-              BlocConsumer<AuthBloc, AuthState>(
-                listenWhen: (p, c) => p.getOrCreateGuest != c.getOrCreateGuest,
-
-                buildWhen: (p, c) => p.getOrCreateGuest != c.getOrCreateGuest,
-
-                listener: (context, state) {
-                  if (state.getOrCreateGuest.isFailed) {
-                    showMessage(state.errorMessage);
-                  }
-
-                  if (state.getOrCreateGuest.isSuccess) {
-                    _guestSuccess(context);
-                  }
-                },
-
-                builder: (context, state) {
-                  return CoursatyPrimaryButton(
-                    isLoading: state.getOrCreateGuest.isLoading,
-                    label: 'المتابعة',
-
-                    onPressed: () {
-                      FocusScope.of(context).unfocus();
-
-                      final isValid =
-                          _formKey.currentState?.validate() ?? false;
-
-                      if (!isValid) {
-                        return;
-                      }
-
-                      /// extra protection
-                      if (_hasEmptyRequiredFields()) {
-                        showMessage(_requiredFieldsMessage());
-                        return;
-                      }
-
-                      /// no changes in edit mode
-                      if (widget.forEdit && !_didChangeAnything) {
-                        showMessage("لم تقم بتغيير أي معلومات");
-                        return;
-                      }
-
-                      BlocProvider.of<AuthBloc>(context).add(
-                        CreateGuestEvent(
-                          params: CreateGuestAccountParams(
-                            universityId: universityController.text,
-
-                            collegeId: collegeController.text,
-
-                            departmentId: departmentController.text,
-
-                            yearCollegeId: yearController.text,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-
-              const SizedBox(height: 24),
-            ],
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),

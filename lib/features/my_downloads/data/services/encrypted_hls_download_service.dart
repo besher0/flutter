@@ -39,8 +39,9 @@ class EncryptedHlsDownloadService {
   /// and resumes by itself after the app was suspended in the background.
   static const int _maxNetworkAttempts = 8;
 
-  static Duration _defaultRetryDelay(int attempt) =>
-      Duration(seconds: const [1, 2, 4, 8, 15, 30, 30][(attempt - 1).clamp(0, 6)]);
+  static Duration _defaultRetryDelay(int attempt) => Duration(
+    seconds: const [1, 2, 4, 8, 15, 30, 30][(attempt - 1).clamp(0, 6)],
+  );
 
   final Dio _client;
 
@@ -288,8 +289,16 @@ class EncryptedHlsDownloadService {
 
   Future<void> deleteVideo(String videoId) async {
     final dir = await _videoDirectory(videoId);
-    if (await dir.exists()) {
-      await dir.delete(recursive: true);
+    // A download that was just cancelled can still be writing its last
+    // segment, so the folder is not empty yet ("Directory not empty"): try
+    // again briefly before giving up.
+    for (var attempt = 1; await dir.exists(); attempt++) {
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        if (attempt >= 4) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 250 * attempt));
+      }
     }
     await _secureStorage.delete(key: _keyName(videoId));
   }

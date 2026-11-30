@@ -11,7 +11,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../data/model/education_model.dart';
+import '../../../../core/platform/app_platform.dart';
 import '../widgets/confirm_step.dart';
+import '../widgets/desktop_auth_layout.dart';
 import '../widgets/password_data_step.dart';
 import '../widgets/personal_data_step.dart';
 import '../widgets/step_progress_indicator.dart';
@@ -185,9 +187,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        body: SafeArea(
+        // Desktop: the steps sit in a card beside the brand panel, as on the
+        // login page.
+        body: DesktopAuthLayout(
+          expand: true,
+          maxWidth: 560,
           child: SizedBox(
-            height: 1.sh,
+            height: AppPlatform.isDesktop ? null : 1.sh,
             child: Form(
               key: _formKey,
               child: Padding(

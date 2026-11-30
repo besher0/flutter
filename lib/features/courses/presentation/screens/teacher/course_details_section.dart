@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'dart:io';
 
@@ -364,15 +365,27 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
           //   },
           // ),
           if (widget.courseDetailsModel?.course?.imageUrl != null) ...{
-            CachedNetworkImage(
-              imageUrl: widget.courseDetailsModel!.course!.imageUrl!,
-              height: 120,
-              width: 1.sw,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => ImageSkeleton(height: 120, width: 1.sw),
-              errorWidget: (_, __, ___) =>
-                  const Icon(Icons.error, color: Colors.black),
+            // Desktop: a taller, rounded cover that fits the form card.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(
+                AppPlatform.isDesktop ? 14 : 0,
+              ),
+              child: CachedNetworkImage(
+                imageUrl: widget.courseDetailsModel!.course!.imageUrl!,
+                height: AppPlatform.isDesktop ? 220 : 120,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => ImageSkeleton(
+                  height: AppPlatform.isDesktop ? 220 : 120,
+                  width: double.infinity,
+                ),
+                errorWidget: (_, __, ___) => Icon(
+                  Icons.error,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ),
+            if (AppPlatform.isDesktop) const SizedBox(height: 12),
           },
           CoursatyTextField(
             label: 'اسم الكورس',

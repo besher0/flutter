@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'package:coursaty_student_and_teacher/app/widgets/player_setup_guard.dart';
 import 'dart:developer';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:coursaty_student_and_teacher/app/widgets/loading_indicator/coursaty_app_loader.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/paid_content_dialog.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/you_are_guest_dialog.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/helper_functions.dart';
@@ -181,7 +181,13 @@ class _MyVideoWidgetBetterPlayerState extends State<MyVideoWidgetBetterPlayer> {
               ? _buildFullScreenPage
               : null,
         ),
-        betterPlayerDataSource: betterPlayerDataSource,
+      );
+      // Not through the constructor: it starts the source without awaiting
+      // it, and a failure there escaped as an uncaught (fatal) error.
+      startPlayerSource(
+        betterPlayerController,
+        betterPlayerDataSource,
+        reason: 'player setup',
       );
       betterPlayerController.addEventsListener(_onBetterPlayerEvent);
       _wakelock = PlaybackWakelock(betterPlayerController);
@@ -494,7 +500,10 @@ class _MyVideoWidgetBetterPlayerState extends State<MyVideoWidgetBetterPlayer> {
         await controller.videoPlayerController?.position ?? Duration.zero;
     final speed = controller.videoPlayerController?.value.speed ?? 1.0;
     betterPlayerDataSource = _dataSourceFor(source);
-    await controller.setupDataSource(betterPlayerDataSource);
+    await guardPlayerCall(
+      () => controller.setupDataSource(betterPlayerDataSource),
+      reason: 'player reload',
+    );
     await controller.setSpeed(speed);
     await controller.seekTo(position);
     if (wasPlaying) {

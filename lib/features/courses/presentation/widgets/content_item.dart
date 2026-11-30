@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/app/widgets/tint_chip.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/interaction/app_pressable.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/delete_from_download_dialo.dart';
@@ -50,6 +51,10 @@ class ContentItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quality = GetIt.I<PrefsRepository>().getQuality(fileUrl ?? '');
+    // Desktop: a taller card, a larger name and number, and more room
+    // between the action icons (they sat 5 px apart for a mouse).
+    final wide = AppLayout.isWide(context);
+    final actionGap = wide ? 14.0 : 5.0;
     // The whole card is the button (opens the video or file): it shrinks
     // under the finger and gives a light tap. The buttons inside (studied,
     // download, delete) keep their own taps.
@@ -74,14 +79,14 @@ class ContentItem extends StatelessWidget {
               ),
             ],
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primaryLightTrack),
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
           ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  constraints: BoxConstraints(minHeight: 80),
+                  constraints: BoxConstraints(minHeight: wide ? 104 : 80),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadiusDirectional.only(
                       topStart: Radius.circular(12),
@@ -96,25 +101,27 @@ class ContentItem extends StatelessWidget {
                   ),
                   child: Center(
                     child: Padding(
-                      padding: HWEdgeInsets.symmetric(horizontal: 12.0),
+                      padding: wide
+                          ? const EdgeInsets.symmetric(horizontal: 18)
+                          : HWEdgeInsets.symmetric(horizontal: 12.0),
                       child: iconPath != null
                           ? SvgPicture.asset(
                               iconPath!,
                               color: Theme.of(context).colorScheme.onPrimary,
-                              height: 15,
+                              height: wide ? 20 : 15,
                             )
                           : Text(
                               '${index + 1}',
                               style: GoogleFonts.cairo(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 color: Theme.of(context).colorScheme.onPrimary,
-                                fontSize: 16,
+                                fontSize: wide ? 22 : 16,
                               ),
                             ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: wide ? 16 : 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,7 +132,7 @@ class ContentItem extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
-                          fontSize: 16,
+                          fontSize: wide ? 19 : 16,
                           fontWeight: FontWeight.bold,
                           color:
                               itemColor ??
@@ -138,7 +145,7 @@ class ContentItem extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.only(left: 10.w),
+                  padding: EdgeInsets.only(left: wide ? 18 : 10.w),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -147,8 +154,14 @@ class ContentItem extends StatelessWidget {
                         children: [
                           for (int i = 0; i < actions.length; i++) ...[
                             actions[i],
-                            if (i != actions.length - 1) ...[
-                              5.horizontalSpace,
+                            // Desktop: also between the last action and
+                            // edit/delete (they touched each other).
+                            if (i != actions.length - 1 ||
+                                (wide &&
+                                    (onEdit != null ||
+                                        onDelete != null ||
+                                        isExist))) ...[
+                              SizedBox(width: actionGap),
                               SizedBox(
                                 height: 30,
                                 child: VerticalDivider(
@@ -156,29 +169,39 @@ class ContentItem extends StatelessWidget {
                                   width: 1,
                                 ),
                               ),
-                              5.horizontalSpace,
+                              SizedBox(width: actionGap),
                             ],
                           ],
                           if (onEdit != null) ...{
-                            InkWell(onTap: onEdit, child: Icon(Icons.edit)),
-                            10.horizontalSpace,
+                            InkWell(
+                              onTap: onEdit,
+                              child: Icon(Icons.edit, size: wide ? 26 : 24),
+                            ),
+                            SizedBox(width: wide ? 16 : 10),
                           },
                           if (onDelete != null || isExist) ...{
-                            InkWell(
-                              onTap:
-                              onDelete ??
-                                      () {
-                                    _deleteConfirmation(context);
-                                  },
-                              child: Icon(Icons.delete, color: Colors.red),
+                            Tooltip(
+                              message: 'حذف',
+                              child: InkWell(
+                                onTap:
+                                    onDelete ??
+                                    () {
+                                      _deleteConfirmation(context);
+                                    },
+                                child: Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                  size: wide ? 26 : 24,
+                                ),
+                              ),
                             ),
-                            10.horizontalSpace,
+                            SizedBox(width: wide ? 16 : 10),
                           },
                         ],
                       ),
                       // The quality the video was downloaded in, under the
                       // actions (studied / delete).
-                      if (isVideo && isExist && quality != null)...[
+                      if (isVideo && isExist && quality != null) ...[
                         Text(
                           "الدقة: $quality",
                           style: GoogleFonts.cairo(
@@ -188,8 +211,8 @@ class ContentItem extends StatelessWidget {
                             height: 1.4,
                           ),
                         ),
-                        10.verticalSpace
-        ],
+                        10.verticalSpace,
+                      ],
                     ],
                   ),
                 ),

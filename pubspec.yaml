@@ -88,6 +88,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   cryptography_flutter: ^2.3.4
   firebase_crashlytics: ^5.4.1
+  desktop_drop: ^0.8.4
 
 dev_dependencies:
   flutter_test:
@@ -125,6 +126,10 @@ flutter:
     - assets/languages/
     # Root certificates for HTTPS on Windows (lib/core/platform/desktop_tls.dart).
     - assets/certs/
+    # Cairo bundled (google_fonts finds Cairo-<Weight>.ttf here before going
+    # online): offline, the download from fonts.gstatic.com failed and was
+    # reported as a crash. Weights used: 400-800.
+    - assets/google_fonts/
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

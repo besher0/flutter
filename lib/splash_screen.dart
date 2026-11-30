@@ -64,8 +64,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _navigateToOnboarding() {
     if (!mounted) return;
-    // The onboarding offers sign-up and guest browsing, which desktop does
-    // not: straight to the login page there.
+    // Desktop: no phone intro slides; the login page there offers sign-up
+    // and guest browsing itself.
     final onboardingSeen =
         AppPlatform.isDesktop || (prefs.onBoardingSeen ?? false);
     context.go(
@@ -148,8 +148,10 @@ class _SplashScreenState extends State<SplashScreen> {
     return Image.asset(
       isThemeLight ? AppAssets.logo : AppAssets.logoDark,
       scale: 2,
-      // The logo file is very large: the phone's width limits it, a desktop
-      // window does not (it filled the window and overflowed).
+      // 1280 px at scale 2: the phone's width limits it, a desktop window
+      // does not (it filled the window and overflowed). ⚠️ Keep the file at
+      // about this size: the old 5906 px one cost ~140 MB and a long decode
+      // at every start (it could freeze the Windows app).
       width: AppPlatform.isDesktop ? 360 : null,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => Container(
@@ -171,20 +173,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void _handleAppStartUp() {
     final token = prefs.token;
     final isGuest = prefs.isGuest;
-    final isStudent = prefs.isStudent ?? true;
-    // Windows is for teachers for now: no guests, and a student account
-    // only sees that the student version is not available yet.
-    if (AppPlatform.isDesktop) {
-      if (token != null && isStudent) {
-        context.go(GRouter.config.applicationRoutes.studentDesktopUnavailable);
-        return;
-      }
-      if (token == null && isGuest) {
-        prefs.setIsGuest(false);
-        Timer(_duration, _navigateToOnboarding);
-        return;
-      }
-    }
+    final isStudent = prefs.isStudent;
     if (token == null) {
       if (isGuest) {
         _navigateToHome();

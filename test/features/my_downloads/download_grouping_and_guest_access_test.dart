@@ -39,6 +39,7 @@ void main() {
 
   test('guest can open a free file through the network viewer', () {
     final file = lecture_models.FileElement(
+      id: 'file-free',
       fileUrl: 'https://example.test/free.pdf',
       isFree: true,
       locked: false,
@@ -85,9 +86,54 @@ void main() {
 
   test('subscribed users retain access to paid files', () {
     final file = lecture_models.FileElement(
+      id: 'file-paid',
       fileUrl: 'https://example.test/paid.pdf',
       isFree: false,
       locked: false,
+    );
+
+    expect(
+      isLectureFileLocked(
+        file: file,
+        courseId: 'course-1',
+        isCourseFree: false,
+        isGuest: false,
+        activeCourseIds: const ['course-1'],
+      ),
+      isFalse,
+    );
+  });
+
+  test('a file without an id cannot be opened (files open by id)', () {
+    // Protected files come without a link; the app asks for a session by id.
+    final file = lecture_models.FileElement(
+      fileUrl: 'https://example.test/free.pdf',
+      isFree: true,
+      locked: false,
+    );
+
+    expect(
+      canOpenLectureFileAsGuest(file: file, isCourseFree: false, isGuest: true),
+      isFalse,
+    );
+    expect(
+      isLectureFileLocked(
+        file: file,
+        courseId: 'course-1',
+        isCourseFree: true,
+        isGuest: false,
+        activeCourseIds: const ['course-1'],
+      ),
+      isTrue,
+    );
+  });
+
+  test('a protected file without a link opens once the student has access', () {
+    final file = lecture_models.FileElement(
+      id: 'file-protected',
+      isFree: false,
+      locked: false,
+      accessMode: 'session',
     );
 
     expect(

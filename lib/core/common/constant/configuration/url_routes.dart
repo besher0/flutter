@@ -167,6 +167,16 @@ abstract class EndPoints {
     return '${''.lecturesScope}$id/details';
   }
 
+  /// Windows students: files and quizzes only (the server never reads videos).
+  static String getLectureDesktopDetails({required String id}) {
+    return '${''.lecturesScope}$id/desktop-details';
+  }
+
+  /// Permission to read one lecture file (gateway URL + header token).
+  static String fileAccessSession({required String fileId}) {
+    return '${''.lecturesScope}files/$fileId/access-session';
+  }
+
   static String getCourseDetails({required String id}) {
     return '${''.coursesScope}$id/details';
   }
