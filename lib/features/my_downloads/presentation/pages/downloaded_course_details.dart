@@ -111,8 +111,14 @@ class _DownloadedCourseDetailsState extends State<DownloadedCourseDetails>
                           ),
                         ),
                       ),
-                      // Hidden entirely for a free course (its «مجاني» chip
-                      // is with the course chips), when the course price is
+                      // A free course says so where a paid one shows its
+                      // price.
+                      if (widget.course.course?.isFree ?? false) ...[
+                        10.horizontalSpace,
+                        const FreeCourseChip(large: true),
+                      ],
+                      // Hidden entirely for a free course, when the course
+                      // price is
                       // not visible, or on an iPhone whose admin setting hides
                       // paid content.
                       if (!(widget.course.course?.isFree ?? false) &&

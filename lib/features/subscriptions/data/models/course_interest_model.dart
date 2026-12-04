@@ -1,3 +1,5 @@
+import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
+
 enum InterestSource {
   qrScreenshot('QR_SCREENSHOT'),
   manual('MANUAL');
@@ -28,8 +30,9 @@ class CoursePaymentInfo {
   final num? discountedPrice;
   final String? paymentQrUrl;
 
-  /// Telegram video explaining payment and subscription; null until the
-  /// backend sets one.
+  /// Telegram video explaining payment and subscription, as the backend
+  /// sends it (null until its system setting is set); shown through
+  /// [paymentVideoLink].
   final String? paymentVideoUrl;
   final bool? isFree;
   final bool? isExpired;
@@ -41,6 +44,11 @@ class CoursePaymentInfo {
   num get finalPrice => discountedPrice ?? basePrice ?? 0;
   bool get hasPaymentQr => paymentQrUrl?.trim().isNotEmpty == true;
   bool get hasPaymentVideo => paymentVideoUrl?.trim().isNotEmpty == true;
+
+  /// The backend's video when it sets one, else the app's own.
+  String get paymentVideoLink => hasPaymentVideo
+      ? paymentVideoUrl!.trim()
+      : CoursatySocialLinks.paymentVideo;
   bool get isExpiredNow =>
       isExpired == true ||
       (expiresAt != null && !expiresAt!.isAfter(DateTime.now()));

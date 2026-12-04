@@ -268,7 +268,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 text:
                                     'ارفع اللقطة في نفس الصفحة أو في صفحة اشتراكاتي داخل تبويب اهتماماتي .',
                               ),
-                              PaymentVideoLink(url: info.paymentVideoUrl),
+                              PaymentVideoLink(url: info.paymentVideoLink),
                               const SizedBox(height: 18),
                               _QrCard(
                                 url: info.paymentQrUrl!,

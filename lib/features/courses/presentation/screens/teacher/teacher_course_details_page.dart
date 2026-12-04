@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
@@ -76,6 +77,10 @@ class _TeacherCourseDetailsPageState extends State<TeacherCourseDetailsPage> {
           initialIndex: 1,
           child: Column(
             children: [
+              // A video upload in progress (any lesson): back to its page.
+              const VideoUploadBanner(
+                margin: EdgeInsets.fromLTRB(16, 10, 16, 4),
+              ),
               _CourseTabs(),
               BlocBuilder<CoursesBloc, CoursesState>(
                 buildWhen: (p, c) =>

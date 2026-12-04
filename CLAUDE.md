@@ -311,6 +311,16 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   `DesktopFormWidth` card on tablets too, sign-in/sign-up are centred (`DesktopAuthLayout`), text lists
   keep a readable width (`ReadableWidth`). To look at it without a tablet: `AppLayout.debugTablet`
   (tests) with the app in a box of the tablet's size.
+- Teacher video upload: **one at a time** (the bloc holds one file). The page that starts it sets
+  `CourseContentManagementBloc.uploadOrigin` (`VideoUploadOrigin`: lesson, course, edited video);
+  `VideoUploadBanner` (teacher home, course page, lesson pages) opens that page. ⚠️ Another video's
+  add/edit page must not touch a running upload (`hasActiveVideoUpload`): resetting the chosen file
+  there cancelled it, and saving there would attach the uploading file to the wrong video; it shows
+  `OtherVideoUploadNotice` instead and reacts to save results only once it saved (`_mine`).
+- Empty course/lesson tabs: `EmptyContentState` (`app/widgets/empty_content_state.dart`, inline SVG
+  drawings coloured from the theme). A free course shows `FreeCourseChip(large: true)` where a paid one
+  shows its price. The payment page's Telegram video: the backend's `paymentVideoUrl` (system
+  setting) when set, else `CoursatySocialLinks.paymentVideo`.
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

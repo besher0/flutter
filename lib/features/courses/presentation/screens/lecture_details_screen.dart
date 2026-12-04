@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/app/widgets/empty_content_state.dart';
 import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
@@ -421,6 +422,13 @@ class _FilesTab extends StatelessWidget {
                     : files;
                 // Lock state depends on the subscriptions: show the rows'
                 // shape until they are known.
+                if (shownFiles.isEmpty) {
+                  return const EmptyContentState(
+                    kind: EmptyContentKind.files,
+                    title: 'لا توجد ملفات في هذا الدرس',
+                    message: 'ستظهر الملفات هنا فور إضافتها',
+                  );
+                }
                 return state.getActiveCourses.isLoading
                     ? ContentGridSkeleton(count: min(shownFiles.length, 6))
                     : AdaptiveContentList(
@@ -654,6 +662,13 @@ class _VideosTab extends StatelessWidget {
                           )
                           .toList()
                     : videos;
+                if (shownVideos.isEmpty) {
+                  return const EmptyContentState(
+                    kind: EmptyContentKind.videos,
+                    title: 'لا توجد فيديوهات في هذا الدرس',
+                    message: 'ستظهر الفيديوهات هنا فور إضافتها',
+                  );
+                }
                 return state.getActiveCourses.isLoading
                     ? ContentGridSkeleton(count: min(shownVideos.length, 6))
                     : ListView.separated(

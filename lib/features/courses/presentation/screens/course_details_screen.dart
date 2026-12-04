@@ -8,6 +8,7 @@ import 'package:coursaty_student_and_teacher/core/common/constant/configuration/
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/chip_widget.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/empty_content_state.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/paid_content_dialog.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/try_again_widget.dart';
@@ -148,9 +149,16 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
                                 ),
                               ),
                             ),
+                            // A free course says so where a paid one shows
+                            // its price (the small chip is in the details
+                            // tab, easy to miss).
+                            if (state.courseDetailsModel?.course?.isFree ??
+                                false) ...[
+                              10.horizontalSpace,
+                              const FreeCourseChip(large: true),
+                            ],
                             // Hidden entirely (base, discount, final) for a
-                            // free course (its «مجاني» chip is with the course
-                            // chips), when the course price is not visible to
+                            // free course, when the course price is not visible to
                             // students, or on an iPhone whose admin setting
                             // hides paid content.
                             if (!(state.courseDetailsModel?.course?.isFree ??
@@ -628,6 +636,13 @@ class _LecturesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (lectures.isEmpty) {
+      return const EmptyContentState(
+        kind: EmptyContentKind.lessons,
+        title: 'لا تتوفر دروس في هذا الكورس بعد',
+        message: 'ستظهر الدروس هنا فور إضافتها',
+      );
+    }
     return LectureGrid(
       phoneAspectRatio: context.fullWidth > 450 ? 4 : 3.h,
       itemCount: lectures.length,

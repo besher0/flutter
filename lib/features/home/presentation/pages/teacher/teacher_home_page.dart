@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
@@ -67,6 +68,8 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   ? const EdgeInsets.fromLTRB(20, 10, 20, 24)
                   : const EdgeInsets.all(16),
               children: [
+                // A video upload in progress: back to its page.
+                const VideoUploadBanner(margin: EdgeInsets.only(bottom: 12)),
                 if (!PaidContentPolicy.hidePaid) ...[
                   RevenueHeroCard(
                     monthName: state.teacherSummaryResponseModel!.monthNumber

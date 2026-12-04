@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/app/widgets/empty_content_state.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
 import 'dart:developer';
 
@@ -11,6 +12,7 @@ import 'package:coursaty_student_and_teacher/features/course_content_management/
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/pages/add_file_screen.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/pages/add_video_screen.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/pages/upsert_question_page.dart';
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/screens/pdf_viewer_for_decrypted_files_page.dart';
@@ -172,11 +174,9 @@ class _TeacherLectureDetailsPageState extends State<TeacherLectureDetailsPage>
                       return Expanded(
                         child: Column(
                           children: [
-                            if (uploadingVideo)
-                              _VideoUploadBanner(
-                                lectureId: widget.lectureId,
-                                courseId: widget.courseId,
-                              ),
+                            // Any lesson's upload: its button opens the
+                            // page it was started from.
+                            if (uploadingVideo) const VideoUploadBanner(),
                             Expanded(
                               child: BusyOverlay(
                                 busy:
@@ -258,7 +258,7 @@ class _FilesTab extends StatelessWidget {
       children: [
         if (files.isEmpty)
           const _EmptyTab(
-            icon: Icons.picture_as_pdf_outlined,
+            kind: EmptyContentKind.files,
             text: 'لا توجد ملفات في هذا الدرس بعد',
           ),
         ListView.separated(
@@ -365,7 +365,7 @@ class _VideosTab extends StatelessWidget {
       children: [
         if (videos.isEmpty)
           const _EmptyTab(
-            icon: Icons.video_library_outlined,
+            kind: EmptyContentKind.videos,
             text: 'لا توجد فيديوهات في هذا الدرس بعد',
           ),
         ListView.separated(
@@ -541,43 +541,18 @@ class _McqTab extends StatelessWidget {
 /// A lesson tab with nothing in it yet: says so, and points at the add
 /// button.
 class _EmptyTab extends StatelessWidget {
-  const _EmptyTab({required this.icon, required this.text});
+  const _EmptyTab({required this.kind, required this.text});
 
-  final IconData icon;
+  final EmptyContentKind kind;
   final String text;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Positioned.fill(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 36, color: scheme.primary),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              text,
-              style: GoogleFonts.cairo(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-              ),
-            ),
-            Text(
-              'اضغط زر + لإضافة أول عنصر',
-              style: GoogleFonts.cairo(fontSize: 13, color: AppColors.greyDark),
-            ),
-          ],
-        ),
+      child: EmptyContentState(
+        kind: kind,
+        title: text,
+        message: 'اضغط زر + لإضافة أول عنصر',
       ),
     );
   }
@@ -587,140 +562,4 @@ class _EmptyTab extends StatelessWidget {
 bool _isUploadingVideo(CourseContentManagementState state) {
   final path = state.currentlyUploadingFile?.path;
   return path != null && state.uploadingProgress.containsKey(path);
-}
-
-/// Above a lesson's tabs while one of its videos uploads: the progress, and
-/// a way back to the upload page (cancel / resume live there).
-class _VideoUploadBanner extends StatelessWidget {
-  const _VideoUploadBanner({required this.lectureId, required this.courseId});
-
-  final String lectureId;
-  final String courseId;
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<
-      CourseContentManagementBloc,
-      CourseContentManagementState
-    >(
-      buildWhen: (p, c) =>
-          p.uploadingProgress != c.uploadingProgress ||
-          p.uploadPaused != c.uploadPaused,
-      builder: (context, state) {
-        final params = context
-            .read<CourseContentManagementBloc>()
-            .upsertVideoParams;
-        final path = state.currentlyUploadingFile?.path;
-        // Only this lesson's upload.
-        if (path == null || params == null || params.lectureId != lectureId) {
-          return const SizedBox.shrink();
-        }
-        // A percentage (0–100), as on the upload page; negative while the
-        // upload is being prepared.
-        final progress = state.uploadingProgress[path] ?? -1;
-        final known = progress >= 0;
-        final percent = progress.clamp(0.0, 100.0);
-        final scheme = Theme.of(context).colorScheme;
-        final paused = state.uploadPaused;
-        final tint = paused ? AppColors.secondary : scheme.primary;
-        return Container(
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-          decoration: BoxDecoration(
-            color: tint.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                paused
-                    ? Icons.pause_circle_rounded
-                    : Icons.cloud_upload_rounded,
-                color: tint,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The status, the video's name (it may be Latin, so on
-                    // its own) and the percentage at the end: mixed in one
-                    // string the text direction scrambled their order.
-                    Row(
-                      children: [
-                        Text(
-                          paused
-                              ? 'توقف رفع: '
-                              : known
-                              ? 'جارٍ رفع: '
-                              : 'جارٍ تجهيز رفع: ',
-                          style: GoogleFonts.cairo(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            params.videoName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.cairo(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurface.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        if (known)
-                          Text(
-                            '${percent.toStringAsFixed(1)}%',
-                            textDirection: TextDirection.ltr,
-                            style: GoogleFonts.cairo(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: tint,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        minHeight: 5,
-                        value: known ? percent / 100 : null,
-                        color: tint,
-                        backgroundColor: scheme.onSurface.withValues(
-                          alpha: 0.08,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              // A new video's page restores the running upload; an edited
-              // video's page would start over, so it is not offered there.
-              if (params.videoId == null)
-                TextButton(
-                  onPressed: () => context.pushPage(
-                    AddVideoScreen(
-                      lectureId: lectureId,
-                      courseId: courseId,
-                      isForEdit: false,
-                    ),
-                  ),
-                  child: Text(
-                    paused ? 'استئناف' : 'عرض التقدم',
-                    style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 }
