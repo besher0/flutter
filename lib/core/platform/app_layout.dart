@@ -2,15 +2,61 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../common/constant/design/constant_design.dart';
 import 'app_platform.dart';
 
-/// Layout rules shared by the phone and desktop versions.
+/// Layout rules shared by the phone, tablet and desktop versions.
 ///
-/// The screens are designed for a phone. On a desktop window they keep that
-/// design but at their real size (ScreenUtil scales 1:1 there, see
-/// `CoursatyApp`), inside a content area of at most [maxContentWidth], and
-/// pages with more room ([isWide]) can lay out side by side.
+/// The screens are designed for a phone (375 wide), and a phone scales that
+/// design to its screen. A big screen ([isLargeScreen]: a desktop window or
+/// a tablet) keeps the design at its real size instead (ScreenUtil scales
+/// 1:1 there, see `CoursatyApp`): stretched to a tablet's width everything
+/// was about twice too large. Pages with room ([isWide]) then lay out in
+/// columns and grids. Only the desktop gets the sidebar ([hasSidebar]); a
+/// tablet keeps the phone's bottom bar.
 abstract final class AppLayout {
+  /// From this shortest side a phone-or-tablet screen is a tablet (the
+  /// usual 600 dp line: 7-inch tablets and up, unfolded foldables).
+  static const double tabletBreakpoint = 600;
+
+  /// The area the app is drawn in, told by `CoursatyApp` on every layout
+  /// (rotation, window resize).
+  static Size _screen = Size.zero;
+
+  static void screenChanged(Size size) => _screen = size;
+
+  /// The area the app is drawn in (the screen, or the desktop window).
+  static Size get screen => _screen;
+
+  /// Tests and the desktop preview: lay out as a tablet (true) or a phone
+  /// (false) whatever the platform. Null: decided from the platform.
+  @visibleForTesting
+  static bool? debugTablet;
+
+  /// A tablet: the phone app on a screen at least [tabletBreakpoint] wide
+  /// on its shortest side.
+  static bool get isTablet =>
+      debugTablet ??
+      (AppPlatform.isMobile && _screen.shortestSide >= tabletBreakpoint);
+
+  /// The desktop layout (sidebar, mouse): a desktop platform, unless a
+  /// test asked for the phone or tablet layout there.
+  static bool get isDesktopLayout =>
+      AppPlatform.isDesktop && debugTablet == null;
+
+  /// Drawn at real size rather than as the phone design stretched: a
+  /// desktop window or a tablet.
+  static bool get isLargeScreen => isDesktopLayout || isTablet;
+
+  /// The size ScreenUtil takes as its design for a screen of [screen]: the
+  /// screen itself on a big screen (so `.w/.h/.sp` are plain pixels), the
+  /// phone design otherwise.
+  static Size designSizeFor(Size screen) {
+    if (!screen.isFinite || screen.isEmpty) return kDesignSize;
+    if (isDesktopLayout) return contentSize(screen);
+    return isTablet ? screen : kDesignSize;
+  }
+
   /// Widest the app grows; wider windows centre it. A full-HD screen is
   /// filled (the old 1280 left wide empty bands on both sides); only bigger
   /// monitors get side margins.
@@ -31,15 +77,27 @@ abstract final class AppLayout {
 
   /// Course cards: 80% of the phone's width; a fixed width on desktop, where
   /// 80% of the window made one card fill the row.
-  static double get courseCardWidth => AppPlatform.isDesktop ? 340 : 0.8.sw;
+  static double get courseCardWidth => isLargeScreen ? 340 : 0.8.sw;
 
   /// Cards shown in a horizontal list (notifications, points of sale).
   static double listCardWidth(double phoneWidth) =>
-      AppPlatform.isDesktop ? 420 : phoneWidth;
+      isLargeScreen ? 420 : phoneWidth;
 
+  /// Room for columns and grids: a desktop window from [wideBreakpoint], or
+  /// any tablet.
   static bool isWide(BuildContext context) =>
-      AppPlatform.isDesktop &&
-      MediaQuery.sizeOf(context).width >= wideBreakpoint;
+      hasSidebar(context) ||
+      (isTablet && MediaQuery.sizeOf(context).width >= tabletBreakpoint);
+
+  /// The desktop shell (sidebar beside the page) is in use: a wide desktop
+  /// window. Never on a tablet, which keeps the phone's bottom bar.
+  static bool hasSidebar(BuildContext context) =>
+      isDesktopLayout && MediaQuery.sizeOf(context).width >= wideBreakpoint;
+
+  /// One of three values by the kind of screen: [phone], [tablet] (the
+  /// desktop's value when not given) or [desktop].
+  static T pick<T>({required T phone, T? tablet, required T desktop}) =>
+      isTablet ? (tablet ?? desktop) : (isDesktopLayout ? desktop : phone);
 }
 
 /// App-wide scrolling: Flutter's default (on desktop the mouse wheel scrolls,
@@ -83,9 +141,10 @@ class HorizontalMouseDrag extends StatelessWidget {
 }
 
 /// Forms (add course, lecture, video, file, question, notification, profile)
-/// keep a readable width on desktop instead of stretching across the window:
-/// the form is a card on a softly tinted page, so the room beside it reads as
-/// background rather than empty white. Phones get the child unchanged.
+/// keep a readable width on a big screen (desktop, tablet) instead of
+/// stretching across it: the form is a card on a softly tinted page, so the
+/// room beside it reads as background rather than empty white. Phones get
+/// the child unchanged.
 class DesktopFormWidth extends StatelessWidget {
   const DesktopFormWidth({super.key, required this.child});
 
@@ -95,7 +154,7 @@ class DesktopFormWidth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppPlatform.isDesktop) return child;
+    if (!AppLayout.isLargeScreen) return child;
     final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
       color: Color.alphaBlend(
@@ -127,6 +186,28 @@ class DesktopFormWidth extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A list of text rows (notifications) keeps a readable width on a big
+/// screen: across a wide window the date ended up a metre from its title.
+/// Phones get the child unchanged.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({super.key, required this.child, this.maxWidth = 920});
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppLayout.isLargeScreen) return child;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
       ),
     );
   }

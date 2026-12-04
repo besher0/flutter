@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/common/constant/design/app_assets.dart';
-import '../../../../core/platform/app_platform.dart';
+import '../../../../core/platform/app_layout.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// The sign-in and sign-up pages' frame. Phones: the form as before (in a
-/// [SafeArea]). Desktop: a brand panel beside the form, which sits in a card
-/// of a readable width instead of stretching across the window.
+/// [SafeArea]); tablets: the same form centred at a readable width. Desktop:
+/// a brand panel beside the form, which sits in a card of a readable width
+/// instead of stretching across the window.
 class DesktopAuthLayout extends StatelessWidget {
   const DesktopAuthLayout({
     super.key,
@@ -25,7 +26,18 @@ class DesktopAuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppPlatform.isDesktop) return SafeArea(child: child);
+    // Tablet: the phone's form, at a readable width in the middle.
+    if (AppLayout.isTablet) {
+      return SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth + 60),
+            child: child,
+          ),
+        ),
+      );
+    }
+    if (!AppLayout.isDesktopLayout) return SafeArea(child: child);
     final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [

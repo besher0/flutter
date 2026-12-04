@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:injectable_generator/utils.dart';
 
+import '../../../../app/widgets/adaptive_card_row.dart';
 import '../../../../app/widgets/title_app_bar.dart';
 import '../../../../core/common/constant/design/app_assets.dart';
 import '../../../../core/routes/router.dart';
@@ -173,6 +174,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                               itemBuilder: (context, index) {
                                 return Column(
                                   mainAxisSize: MainAxisSize.min,
+                                  // A year with few courses starts at the
+                                  // edge like the others (it was centred).
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     SectionHeader(
                                       title: years[index].year!.name!,
@@ -287,16 +291,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                     title: "برامج",
                                     showMore: false,
                                   ),
-                                  ListView.separated(
+                                  // A tablet or a desktop window: the
+                                  // cards side by side (one stretched across
+                                  // the window otherwise).
+                                  AdaptiveCardList(
+                                    shrinkWrap: true,
+                                    cardHeight: 230,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 15,
                                       horizontal: 15,
                                     ),
-                                    shrinkWrap: true,
-                                    physics: NeverScrollableScrollPhysics(),
+                                    spacing: 12,
                                     itemCount: programCourses.length,
-                                    separatorBuilder: (_, __) =>
-                                        const SizedBox(height: 12),
                                     itemBuilder: (_, i) {
                                       final item = programCourses[i];
                                       return CourseCard(

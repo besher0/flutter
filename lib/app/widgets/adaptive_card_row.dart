@@ -93,6 +93,8 @@ class AdaptiveCardList extends StatelessWidget {
     required this.itemBuilder,
     this.shrinkWrap = false,
     this.cardHeight = 270,
+    this.padding,
+    this.spacing,
   });
 
   final int itemCount;
@@ -102,18 +104,38 @@ class AdaptiveCardList extends StatelessWidget {
   /// Desktop: a grid cell's height (the card and its own spacing).
   final double cardHeight;
 
+  /// Around the cards. When given, the phone's list sits inside the page's
+  /// own scrolling (it does not scroll itself).
+  final EdgeInsets? padding;
+
+  /// Between the cards (the phone's list: under each one).
+  final double? spacing;
+
   @override
   Widget build(BuildContext context) {
+    final padding = this.padding;
     if (AppLayout.isWide(context)) {
       return AdaptiveCardRow(
-        height: cardHeight + 30,
+        height: cardHeight + (padding?.vertical ?? 30),
+        padding: padding ?? const EdgeInsets.symmetric(vertical: 15),
+        spacing: spacing ?? 12,
         itemCount: itemCount,
         itemBuilder: itemBuilder,
       );
     }
-    return ListView.builder(
+    if (padding == null && spacing == null) {
+      return ListView.builder(
+        shrinkWrap: shrinkWrap,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      );
+    }
+    return ListView.separated(
+      padding: padding,
       shrinkWrap: shrinkWrap,
+      physics: padding == null ? null : const NeverScrollableScrollPhysics(),
       itemCount: itemCount,
+      separatorBuilder: (_, _) => SizedBox(height: spacing ?? 0),
       itemBuilder: itemBuilder,
     );
   }

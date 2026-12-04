@@ -1,5 +1,6 @@
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import '../../../../core/platform/lesson_content_policy.dart';
+import '../../../../core/utils/extensions/build_context.dart';
 import 'lecture_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -407,6 +408,31 @@ class ContentListSkeleton extends StatelessWidget {
       padding: padding,
       spacing: 10,
       itemBuilder: (_, _) => const ContentItemSkeleton(),
+    );
+  }
+}
+
+
+class ContentGridSkeleton extends StatelessWidget {
+  const ContentGridSkeleton({
+    super.key,
+    this.count = 6,
+    this.padding = const EdgeInsets.all(16),
+  });
+  final int count;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    // The same grid as the lessons themselves: one column on a phone,
+    // cards side by side on a desktop window (one stretched column made
+    // each placeholder ~270 px tall there).
+    return AppShimmer(
+      child: LectureGrid(
+        phoneAspectRatio: context.fullWidth > 450 ? 4 : 3.h,
+        itemCount: AppLayout.isWide(context) ? count * 2 : count,
+        itemBuilder: (_, _) => const ContentItemSkeleton(),
+      ),
     );
   }
 }

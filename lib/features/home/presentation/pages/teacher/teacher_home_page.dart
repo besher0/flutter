@@ -44,7 +44,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               (state.getTeacherSummary.isLoading && !hasSummary)) {
             // Desktop: the bones of the desktop home (stats in a row,
             // shortcuts, a row of courses), so nothing moves when it loads.
-            return AppLayout.isWide(context)
+            return AppLayout.hasSidebar(context)
                 ? TeacherHomeDesktopSkeleton(
                     showEarnings: !PaidContentPolicy.hidePaid,
                   )
@@ -63,7 +63,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             onRefresh: () => refreshTeacherHome(context),
             child: ListView(
               // Desktop: lined up with the page header above.
-              padding: AppLayout.isWide(context)
+              padding: AppLayout.hasSidebar(context)
                   ? const EdgeInsets.fromLTRB(20, 10, 20, 24)
                   : const EdgeInsets.all(16),
               children: [
@@ -77,7 +77,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   const SizedBox(height: 12),
                 ],
                 _metrics(state),
-                if (AppLayout.isWide(context)) ...[
+                if (AppLayout.hasSidebar(context)) ...[
                   const SizedBox(height: 20),
                   const TeacherQuickActions(),
                   const SizedBox(height: 22),
@@ -229,7 +229,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       spacing: 10,
       children: [row(cards.sublist(0, 2)), row(cards.sublist(2))],
     );
-    if (!AppLayout.isWide(context)) return twoByTwo();
+    if (!AppLayout.hasSidebar(context)) return twoByTwo();
     // Desktop: one row of four when the labels fit, two rows otherwise.
     return LayoutBuilder(
       builder: (context, constraints) =>

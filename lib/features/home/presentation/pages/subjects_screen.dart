@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
 import 'package:coursaty_student_and_teacher/core/theme/app_colors.dart';
 import 'package:coursaty_student_and_teacher/features/home/data/models/filtered_subjects_response_model.dart';
@@ -291,22 +292,30 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
 
                               const SizedBox(height: 18),
 
-                              ...subjects.map((subject) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: SubjectCard(
-                                    title: subject.name ?? '',
-                                    imageUrl: subject.imageUrl ?? '',
-                                    year: selectedYear.year?.name ?? '',
-                                    semester: season.season?.name ?? '',
-                                    onTap: () {
-                                      context.push(
-                                        "${GRouter.config.applicationRoutes.coursesBySubject}/${subject.id}/true",
-                                      );
-                                    },
-                                  ),
-                                );
-                              }),
+                              // One under another on a phone; side by
+                              // side on a tablet or a desktop window (a
+                              // card stretched across the window there).
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: ResponsiveCardWrap(
+                                  scrollable: false,
+                                  itemCount: subjects.length,
+                                  itemBuilder: (context, i) {
+                                    final subject = subjects[i];
+                                    return SubjectCard(
+                                      title: subject.name ?? '',
+                                      imageUrl: subject.imageUrl ?? '',
+                                      year: selectedYear.year?.name ?? '',
+                                      semester: season.season?.name ?? '',
+                                      onTap: () {
+                                        context.push(
+                                          "${GRouter.config.applicationRoutes.coursesBySubject}/${subject.id}/true",
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
                             ],
                           );
                         }),

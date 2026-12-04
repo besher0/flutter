@@ -11,12 +11,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../data/model/education_model.dart';
-import '../../../../core/platform/app_platform.dart';
+import '../../../../core/platform/app_layout.dart';
 import '../widgets/confirm_step.dart';
 import '../widgets/desktop_auth_layout.dart';
 import '../widgets/password_data_step.dart';
 import '../widgets/personal_data_step.dart';
 import '../widgets/step_progress_indicator.dart';
+import '../widgets/university_data_check.dart';
 import '../widgets/university_data_step.dart';
 
 /// Sign-up flow: 3 stages (personal data, university data, password), then confirm/success.
@@ -71,7 +72,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   String? _validatePassword(String? value) {
     final password = value ?? '';
-    if (password.trim().isEmpty) return 'كلمة المرور مطلوبة';
+    if (password.trim().isEmpty) {
+      return 'كلمة المرور مطلوبة';
+    }
     if (password.length < 8) return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     return null;
   }
@@ -91,8 +94,56 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
+  /// What the university step still lacks (a message), null when complete.
+  /// See [missingUniversityData].
+  String? _missingUniversityData() {
+    final state = BlocProvider.of<AuthBloc>(context).state;
+    return missingUniversityData(
+      isForTeacher: widget.isForTeacher,
+      university: AcademicChoice(
+        status: state.getUniversities,
+        ids: (state.universitiesResponseModel ?? const []).map((e) => e.id),
+        chosen: _universityController.text.trim(),
+      ),
+      college: AcademicChoice(
+        status: state.getColleges,
+        ids: (state.collegesResponseModel ?? const []).map((e) => e.id),
+        chosen: _collegeController.text.trim(),
+      ),
+      department: AcademicChoice(
+        status: state.getDepartments,
+        ids: (state.departmentsResponseModel ?? const []).map((e) => e.id),
+        chosen: _departmentController.text.trim(),
+      ),
+      year: AcademicChoice(
+        status: state.getYears,
+        ids: (state.academicYearsResponseModel ?? const []).map((e) => e.id),
+        chosen: _yearController.text.trim(),
+      ),
+    );
+  }
+
+  void _goToStep(int step) {
+    setState(() => _currentStep = step);
+    _pageController.animateToPage(
+      step,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
   void _next() {
     if ((_formKey.currentState?.validate() ?? false)) {
+      // From the university step on (the review and the request included):
+      // never go further without the whole university data.
+      if (_currentStep >= 1) {
+        final missing = _missingUniversityData();
+        if (missing != null) {
+          showMessage(missing);
+          if (_currentStep != 1) _goToStep(1);
+          return;
+        }
+      }
       if (_currentStep < _totalSteps - 1) {
         setState(() => _currentStep++);
         _pageController.animateToPage(
@@ -193,7 +244,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           expand: true,
           maxWidth: 560,
           child: SizedBox(
-            height: AppPlatform.isDesktop ? null : 1.sh,
+            height: AppLayout.isDesktopLayout ? null : 1.sh,
             child: Form(
               key: _formKey,
               child: Padding(

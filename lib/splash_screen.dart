@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/app_update_gate.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
@@ -152,7 +153,7 @@ class _SplashScreenState extends State<SplashScreen> {
       // does not (it filled the window and overflowed). ⚠️ Keep the file at
       // about this size: the old 5906 px one cost ~140 MB and a long decode
       // at every start (it could freeze the Windows app).
-      width: AppPlatform.isDesktop ? 360 : null,
+      width: AppLayout.isLargeScreen ? 360 : null,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => Container(
         width: 0.8.sw,

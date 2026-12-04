@@ -20,7 +20,7 @@ class ReaderWatermark extends StatelessWidget {
   final String label;
 
   /// Faint: the page's text stays fully readable through it.
-  static const opacity = 0.11;
+  static const opacity = 0.09;
 
   /// «الاسم - الرقم الجامعي»; only the part that exists when one is missing
   /// (a guest has no university number). Empty when there is nothing.

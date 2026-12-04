@@ -27,12 +27,16 @@ Scale: ~334 Dart files, ~42.5k lines under `lib/`.
 - Git repo, remote `github.com/besher0/flutter`, working branch **`fix/video-security-integration`**
   (plus `main`), version `2.1.0+6`. Releases are distributed outside Google Play too
   (`RELEASING_OUTSIDE_PLAY.md`).
-- Toolchain (2026-11-03): **Flutter 3.47.9 / Dart 3.13.7**, Gradle wrapper **8.14.3**, Android Gradle
-  Plugin **8.11.1** (Flutter 3.47 refuses older Gradle/AGP). `pubspec.lock` needs this SDK (`meta 1.19`).
+- Toolchain (2026-12-04): **Flutter 3.50.1 / Dart 3.14.0**, Gradle wrapper **9.9.3**, Android Gradle
+  Plugin **9.3.1**, Kotlin **2.4.20**, `compileSdk 37`. `pubspec.lock` needs this SDK.
 - `flutter analyze`: keep errors at 0; don't mass-fix the pre-existing infos/warnings.
 - **Tests exist** under `test/` (`core/`, `app/`, `features/…`, `fixtures/device_proof_contract.json`):
   `/v2` routing + device header, revenue models/widgets, screen-capture policy, downloads expiry,
   resumable upload, subscriptions. Run `flutter test` (or a single file) before finishing.
+  `test/flutter_test_config.dart` loads Cairo (bundled in `assets/google_fonts/`) before every file:
+  since Flutter 3.50 a font that loads in the middle of a widget test fails it («An animation is
+  still running…»). It starts the test binding, whose HTTP mock answers 400: a test that needs real
+  local connections sets `HttpOverrides.global = null` in `setUpAll`.
 
 ## Stack
 
@@ -293,6 +297,24 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   runner (`windows/runner/flutter_window.cpp`, `EnableElevatedFileDrop`) then revokes the view's OLE
   target, accepts `WM_DROPFILES` through the message filter and forwards drops on the `desktop_drop`
   channel ("entered" + "performOperation"). No hover highlight in that mode.
+- ⚠️ **Windows data folder**: `%APPDATA%\Coursaty` (session, downloads, notes and the key that
+  decrypts them). `path_provider` builds it from `windows/runner/Runner.rc`: no `CompanyName` and
+  `ProductName "Coursaty"`. Never add a company or change the product name there: the folder moves,
+  users are signed out and their downloads stop opening. The visible name is `FileDescription`.
+- **Tablets** (the phone app on a screen whose shortest side is ≥ 600 dp, `AppLayout.isTablet`):
+  drawn 1:1 like the desktop (`AppLayout.designSizeFor`; the 375 design stretched to a tablet was
+  about twice too large) with the wide layouts, but the phone's shell (bottom bar, drawer, app bars).
+  Use `AppLayout.isLargeScreen` (desktop or tablet) for sizes, `AppLayout.isWide(context)` for
+  columns/grids, `AppLayout.hasSidebar(context)` for the desktop shell only, and
+  `AppLayout.pick(phone:, tablet:, desktop:)` for a size per kind of screen (`HomeSizes` holds the
+  student home's). `AppPlatform.isDesktop` is for plugins and the mouse, not for layout. Forms get the
+  `DesktopFormWidth` card on tablets too, sign-in/sign-up are centred (`DesktopAuthLayout`), text lists
+  keep a readable width (`ReadableWidth`). To look at it without a tablet: `AppLayout.debugTablet`
+  (tests) with the app in a box of the tablet's size.
+- Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
+  university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
+  form's validators are not enough: a list still loading or failed shows no field, and students
+  reached the review page without a university.
 - Light/dark theme for both roles (`AppBloc.isThemeLight`, saved per device): students switch in the
   drawer, teachers on «ملفي» (phone, `_ThemeSwitchTile` in `teacher_profile.dart`) or the desktop
   sidebar. Use theme colours (`colorScheme.surface/onSurface/outline/primary`), not `AppColors`

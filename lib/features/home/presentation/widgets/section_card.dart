@@ -7,26 +7,30 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/common/constant/design/app_assets.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'home_sizes.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
-    this.height = 200,
+    this.height,
     this.onTap,
     required this.subject,
   });
 
   final Program subject;
-  final double height;
+
+  /// The card's height; the home's size for this screen when not given.
+  final double? height;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final height = this.height ?? HomeSizes.sectionCardHeight;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 220,
+        width: HomeSizes.sectionCardWidth,
         height: height,
         padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(

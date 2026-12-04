@@ -89,13 +89,18 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.YamanKartal" "\0"
+            // The app's data folder is %APPDATA%\<CompanyName>\<ProductName>
+            // (path_provider reads them from here). Keep it %APPDATA%\Coursaty:
+            // no CompanyName, and an ASCII ProductName. Changing either moves
+            // the folder: users lose their session and their downloads stop
+            // opening (the encryption key stays in the old folder). The name
+            // people see (taskbar, Task Manager) is FileDescription.
             VALUE "FileDescription", "كورساتي" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "coursaty_student_and_teacher" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.YamanKartal. All rights reserved." "\0"
             VALUE "OriginalFilename", "coursaty_student_and_teacher.exe" "\0"
-            VALUE "ProductName", "كورساتي" "\0"
+            VALUE "ProductName", "Coursaty" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

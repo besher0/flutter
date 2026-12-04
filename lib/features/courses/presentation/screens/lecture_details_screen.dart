@@ -315,8 +315,8 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                     return TabBarView(
                       controller: _tabs,
                       children: [
-                        const ContentListSkeleton(),
-                        if (_withVideos) const ContentListSkeleton(),
+                        const ContentGridSkeleton(),
+                        if (_withVideos) const ContentGridSkeleton(),
                         if (_withQuizzes) const McqTabSkeleton(),
                       ],
                     );
@@ -422,7 +422,7 @@ class _FilesTab extends StatelessWidget {
                 // Lock state depends on the subscriptions: show the rows'
                 // shape until they are known.
                 return state.getActiveCourses.isLoading
-                    ? ContentListSkeleton(count: min(shownFiles.length, 6))
+                    ? ContentGridSkeleton(count: min(shownFiles.length, 6))
                     : AdaptiveContentList(
                         physics: NeverScrollableScrollPhysics(),
                         itemCount: shownFiles.length,
@@ -655,7 +655,7 @@ class _VideosTab extends StatelessWidget {
                           .toList()
                     : videos;
                 return state.getActiveCourses.isLoading
-                    ? ContentListSkeleton(count: min(shownVideos.length, 6))
+                    ? ContentGridSkeleton(count: min(shownVideos.length, 6))
                     : ListView.separated(
                         physics: NeverScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),

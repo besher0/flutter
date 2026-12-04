@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -64,8 +65,10 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                           context,
                         ).add(GetAllPrograms(reset: true));
                       },
-                      child: ListView.separated(
-                        shrinkWrap: true,
+                      // A tablet or a desktop window: cards side by side.
+                      child: AdaptiveCardGrid(
+                        cardHeight: 110,
+                        minCardWidth: 340,
                         itemCount: programs.length,
                         padding: EdgeInsets.symmetric(
                           horizontal: 20,

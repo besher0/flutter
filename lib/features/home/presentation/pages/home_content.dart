@@ -16,6 +16,7 @@ import '../../../sales_points/presentation/widgets/point_of_sale_card.dart';
 import '../bloc/home_bloc.dart';
 import '../widgets/banner_carousel.dart';
 import '../widgets/home_skeletons.dart';
+import '../widgets/home_sizes.dart';
 
 import '../widgets/section_card.dart';
 import '../widgets/section_header.dart';
@@ -77,7 +78,9 @@ class HomeContent extends StatelessWidget {
                 onRefresh: () => refreshStudentHome(context),
                 child: SingleChildScrollView(
                   physics: AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: HomeSizes.pagePadding,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -93,14 +96,14 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 130,
+                          height: HomeSizes.teacherRowHeight,
                           // Desktop: the mouse drags the row too.
                           child: HorizontalMouseDrag(
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               itemCount: teachers.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 12),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.teacherSpacing),
                               itemBuilder: (context, i) {
                                 final teacher = teachers[i];
                                 return TeacherAvatarName(
@@ -128,14 +131,14 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 200,
+                          height: HomeSizes.sectionCardHeight,
                           // Desktop: the mouse drags the row too.
                           child: HorizontalMouseDrag(
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               itemCount: subjects.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 20),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.sectionCardSpacing),
                               itemBuilder: (context, i) => SectionCard(
                                 subject: subjects[i],
                                 onTap: () {
@@ -147,7 +150,7 @@ class HomeContent extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: HomeSizes.sectionGap),
                       },
                       if (programs.isNotEmpty) ...{
                         SectionHeader(
@@ -160,14 +163,14 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 200,
+                          height: HomeSizes.sectionCardHeight,
                           // Desktop: the mouse drags the row too.
                           child: HorizontalMouseDrag(
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               itemCount: programs.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 20),
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.sectionCardSpacing),
                               itemBuilder: (context, i) => SectionCard(
                                 subject: programs[i],
                                 onTap: () {
@@ -179,7 +182,7 @@ class HomeContent extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: HomeSizes.sectionGap),
                       },
                       if (SubscriptionFeatureFlags.showPointsOfSale)
                         BlocBuilder<SalesPointsBloc, SalesPointsState>(

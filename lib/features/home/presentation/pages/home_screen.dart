@@ -251,8 +251,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final isStudent = _prefsRepository.isStudent;
-    final desktopTeacher = !isStudent && AppLayout.isWide(context);
-    final desktopStudent = isStudent && AppLayout.isWide(context);
+    final desktopTeacher = !isStudent && AppLayout.hasSidebar(context);
+    final desktopStudent = isStudent && AppLayout.hasSidebar(context);
     final sections = TeacherSection.visible();
     final studentSections = StudentSection.visible();
     final pages = (isStudent
@@ -328,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
           // Desktop: the tabs move to a side rail and the page fills the rest.
-          bottomNavigationBar: AppLayout.isWide(context)
+          bottomNavigationBar: AppLayout.hasSidebar(context)
               ? null
               : CoursatyBottomNavBar(
                   currentIndex: _navIndex,

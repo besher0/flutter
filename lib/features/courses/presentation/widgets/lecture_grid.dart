@@ -45,7 +45,8 @@ class LectureGrid extends StatelessWidget {
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: AdaptiveCardRow.desktopColumns(
             constraints.maxWidth - padding.horizontal,
-            340,
+            // A tablet held upright (about 800 wide) still gets two.
+            AppLayout.isTablet ? 340 : 400,
             spacing,
           ),
           mainAxisExtent: desktopCardHeight,

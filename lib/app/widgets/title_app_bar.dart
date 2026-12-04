@@ -43,7 +43,7 @@ class TitleAppBar extends StatelessWidget implements PreferredSizeWidget {
         final embedded = EmbeddedInDesktopShell.of(context);
         // Desktop: titles are large and at the start, like the sections'
         // headers (pushed pages keep their back arrow).
-        final desktopStyle = embedded || AppLayout.isWide(context);
+        final desktopStyle = embedded || AppLayout.hasSidebar(context);
         return AppBar(
           automaticallyImplyLeading: !embedded,
           leadingWidth: 40.w,

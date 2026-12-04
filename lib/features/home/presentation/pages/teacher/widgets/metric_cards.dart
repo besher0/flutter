@@ -20,7 +20,7 @@ class RevenueHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = AppLayout.isWide(context);
+    final wide = AppLayout.hasSidebar(context);
     return BlocBuilder<AuthBloc, AuthState>(
       buildWhen: (p, c) => p.updateProfileStatus != c.updateProfileStatus,
       builder: (context, state) {
@@ -137,7 +137,7 @@ class SmallMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final wide = AppLayout.isWide(context);
+    final wide = AppLayout.hasSidebar(context);
     final color = amber ? AppColors.secondary : scheme.primary;
     return Container(
       height: wide ? 96 : 86,

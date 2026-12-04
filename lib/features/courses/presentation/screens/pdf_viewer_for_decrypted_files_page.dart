@@ -107,7 +107,12 @@ class _LectureViewerState extends State<LectureViewer> {
     if (!await SecureFileStore.isEncrypted(path)) {
       return File(path).readAsBytes();
     }
-    return SecureFileStore.instance.read(path);
+    final data = await SecureFileStore.instance.read(path);
+    // Decrypted with a key that is not the one it was stored with (the
+    // device's key store was reset or moved): the bytes are noise, which
+    // the viewer reported as «No password supplied» in English.
+    if (!looksLikePdf(data)) throw const UnreadableDownloadException();
+    return data;
   }
 
   PdfDocumentRef? _documentRef;
@@ -270,9 +275,13 @@ class _LectureViewerState extends State<LectureViewer> {
             if (snapshot.hasError) {
               return _Message(
                 icon: Icons.error_outline_rounded,
-                text: snapshot.error is FileSystemException
-                    ? 'الملف المحلي غير متوفر'
-                    : 'تعذر فتح الملف، تحقق من الاتصال وأعد المحاولة',
+                text: switch (snapshot.error) {
+                  FileSystemException() => 'الملف المحلي غير متوفر',
+                  UnreadableDownloadException() =>
+                    'تعذر فتح هذا الملف المحمّل على هذا الجهاز.\n'
+                        'احذفه من التنزيلات ثم حمّله من جديد.',
+                  _ => 'تعذر فتح الملف، تحقق من الاتصال وأعد المحاولة',
+                },
               );
             }
             if (!snapshot.hasData) return const _Preparing();
@@ -282,6 +291,13 @@ class _LectureViewerState extends State<LectureViewer> {
                   _documentRef ??= _memoryDocument(snapshot.data!),
                   controller: _viewer,
                   params: PdfViewerParams(
+                    // A file the viewer cannot read: our message, not the
+                    // viewer's own (English, with a stack trace).
+                    errorBannerBuilder: (context, error, stackTrace, ref) =>
+                        const _Message(
+                          icon: Icons.error_outline_rounded,
+                          text: 'تعذر عرض هذا الملف',
+                        ),
                     // The viewer's keyboard focus is ours ([_keys]): taking
                     // it (edit mode, a click, after the text box) gives
                     // the viewer the keys.
@@ -833,4 +849,27 @@ class _TextNoteDialogState extends State<_TextNoteDialog> {
       ),
     );
   }
+}
+
+/// A downloaded file that this device can no longer decrypt.
+class UnreadableDownloadException implements Exception {
+  const UnreadableDownloadException();
+}
+
+/// Whether [data] starts as a PDF does (`%PDF` within the first bytes, as
+/// readers accept).
+bool looksLikePdf(List<int> data) {
+  const magic = [0x25, 0x50, 0x44, 0x46]; // %PDF
+  final limit = data.length < 1024 ? data.length : 1024;
+  for (var i = 0; i + magic.length <= limit; i++) {
+    var match = true;
+    for (var j = 0; j < magic.length; j++) {
+      if (data[i + j] != magic[j]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return true;
+  }
+  return false;
 }

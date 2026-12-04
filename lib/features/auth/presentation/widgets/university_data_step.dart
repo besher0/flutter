@@ -64,6 +64,11 @@ class UniversityDataStep extends StatelessWidget {
                       collegeController.text = '';
                       departmentController.text = '';
                       yearController.text = '';
+                      // The review page must not show the old choices.
+                      educationInfo
+                        ..collegeName = ''
+                        ..departmentName = ''
+                        ..yearName = '';
                       educationInfo.universityName = item.name!;
                       BlocProvider.of<AuthBloc>(
                         context,
@@ -117,6 +122,9 @@ class UniversityDataStep extends StatelessWidget {
                         collegeController.text = item.id!;
                         departmentController.text = '';
                         yearController.text = '';
+                        educationInfo
+                          ..departmentName = ''
+                          ..yearName = '';
                         educationInfo.collegeName = item.name!;
                         BlocProvider.of<AuthBloc>(
                           context,
@@ -171,6 +179,7 @@ class UniversityDataStep extends StatelessWidget {
                       departmentController.text = item.id!;
                       educationInfo.departmentName = item.name!;
                       yearController.text = '';
+                      educationInfo.yearName = '';
                     },
                     items:
                         state.departmentsResponseModel

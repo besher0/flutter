@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/app/widgets/try_again_widget.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_card.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/empty_courses.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/widgets/search_with_filter_bar.dart';
@@ -143,11 +144,11 @@ class _SearchPageContentState extends State<SearchPageContent> {
                             },
                             child: RefreshIndicator(
                               onRefresh: _fetchData,
-                              child: ListView.separated(
+                              child: AdaptiveCardGrid(
+                                cardHeight: 230,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 15,
                                 ),
-                                shrinkWrap: true,
                                 itemBuilder: (context, index) {
                                   if (index >= state.courses.items.length) {
                                     return const ListEndLoader();
@@ -225,8 +226,9 @@ class _SearchPageContentState extends State<SearchPageContent> {
                           )
                         : RefreshIndicator(
                             onRefresh: _fetchData,
-                            child: ListView.separated(
-                              shrinkWrap: true,
+                            child: AdaptiveCardGrid(
+                              cardHeight: 110,
+                              minCardWidth: 340,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 15,
                               ),
@@ -276,8 +278,9 @@ class _SearchPageContentState extends State<SearchPageContent> {
                           )
                         : RefreshIndicator(
                             onRefresh: _fetchData,
-                            child: ListView.separated(
-                              shrinkWrap: true,
+                            child: AdaptiveCardGrid(
+                              cardHeight: 110,
+                              minCardWidth: 340,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 15,
                               ),

@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
@@ -234,33 +235,36 @@ class _ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A tablet or a desktop window: a larger photo and name (the phone's
+    // looked lost at the top of a wide page).
+    final photo = AppLayout.pick<double>(phone: 85, tablet: 110, desktop: 124);
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         avatarUrl == null
             ? CircleAvatar(
-                radius: 35,
+                radius: photo / 2 - 7.5,
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 child: SvgPicture.asset(
                   AppAssets.iconBoy,
-                  height: 35,
+                  height: photo * 0.41,
                   color: Theme.of(context).colorScheme.onPrimary,
                 ),
               )
             : ZoomableImage(
                 imageUrl: avatarUrl!,
-                height: 85,
-                width: 85,
-                borderRadius: BorderRadius.circular(41.5),
+                height: photo,
+                width: photo,
+                borderRadius: BorderRadius.circular(photo / 2),
               ),
-        const SizedBox(width: 16),
+        SizedBox(width: AppLayout.isLargeScreen ? 22 : 16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               name,
               style: GoogleFonts.cairo(
-                fontSize: 16,
+                fontSize: AppLayout.pick(phone: 16, tablet: 20, desktop: 22),
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.onSurface,
                 height: 1.4,

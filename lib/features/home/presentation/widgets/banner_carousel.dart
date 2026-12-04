@@ -1,6 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import '../../../../core/platform/app_layout.dart';
-import '../../../../core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/features/home/data/models/home_response_model.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/pages/advertisement_preview.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +112,7 @@ class _DesktopBannerWidth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppPlatform.isDesktop) return child;
+    if (!AppLayout.isLargeScreen) return child;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),

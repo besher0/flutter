@@ -63,12 +63,12 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
 
     final XFile? file;
     if (widget.usedForFile) {
-      FilePickerResult? result = await FilePicker.pickFiles(
+      List<PlatformFile>? result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
       );
-      if (result != null) {
-        file = XFile(result.files.single.path!);
+      if (result.isNotEmpty) {
+        file = XFile(result.single.path!);
       } else {
         file = null;
       }

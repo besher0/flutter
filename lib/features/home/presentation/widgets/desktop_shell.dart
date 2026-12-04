@@ -121,21 +121,28 @@ class DesktopSidebarFrame extends StatelessWidget {
 
   static bool appliesTo(BuildContext context) {
     final prefs = GetIt.I<PrefsRepository>();
-    return AppLayout.isWide(context) && (prefs.token != null || prefs.isGuest);
+    return AppLayout.hasSidebar(context) &&
+        (prefs.token != null || prefs.isGuest);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!appliesTo(context)) return child;
     final student = GetIt.I<PrefsRepository>().isStudent;
+    // The reader's sidebar starts with a labelled «إخفاء القائمة» button.
+    final Widget? hide = collapsible
+        ? _HideSidebarButton(onHide: () => collapsed.value = true)
+        : null;
     final Widget sidebar = student
         ? _StudentSidebar(
             section: null,
+            top: hide,
             onSelect: (section) =>
                 StudentShellNavigation.open(context, section),
           )
         : _Sidebar(
             section: null,
+            top: hide,
             onSelect: (section) =>
                 TeacherShellNavigation.open(context, section),
           );
@@ -155,25 +162,7 @@ class DesktopSidebarFrame extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: hidden
                     ? _CollapsedSidebar(onOpen: () => collapsed.value = false)
-                    : Stack(
-                        children: [
-                          sidebar,
-                          PositionedDirectional(
-                            top: 6,
-                            end: 6,
-                            child: IconButton(
-                              tooltip: 'إخفاء القائمة',
-                              onPressed: () => collapsed.value = true,
-                              icon: const Icon(Icons.menu_open_rounded),
-                              style: IconButton.styleFrom(
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    : sidebar,
               ),
             ),
           Expanded(child: child),
@@ -222,11 +211,14 @@ class TeacherDesktopShell extends StatelessWidget {
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.section, required this.onSelect});
+  const _Sidebar({required this.section, required this.onSelect, this.top});
 
   /// The section shown; null beside another page.
   final TeacherSection? section;
   final ValueChanged<TeacherSection> onSelect;
+
+  /// Shown above the brand (the reader's hide button).
+  final Widget? top;
 
   static const double width = 276;
 
@@ -252,6 +244,7 @@ class _Sidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?top,
           const _Brand(subtitle: 'لوحة الأستاذ'),
           const _AccountCard(),
           Expanded(
@@ -757,11 +750,18 @@ class StudentDesktopShell extends StatelessWidget {
 }
 
 class _StudentSidebar extends StatelessWidget {
-  const _StudentSidebar({required this.section, required this.onSelect});
+  const _StudentSidebar({
+    required this.section,
+    required this.onSelect,
+    this.top,
+  });
 
   /// The section shown; null beside another page.
   final StudentSection? section;
   final ValueChanged<StudentSection> onSelect;
+
+  /// Shown above the brand (the reader's hide button).
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
@@ -798,6 +798,7 @@ class _StudentSidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ?top,
             const _Brand(subtitle: 'منصة الطالب'),
             const _StudentAccountCard(),
             Expanded(
@@ -1109,12 +1110,86 @@ class _DesktopRefreshButtonState extends State<DesktopRefreshButton> {
   }
 }
 
-/// The sidebar hidden: a thin strip beside the page with the logo and a
-/// button (the whole strip is one) to bring it back.
+/// The arrow that points where the sidebar goes when it hides (towards the
+/// window's edge it sits on), or back out of it.
+IconData _sidebarArrow(BuildContext context, {required bool hide}) {
+  final rtl = Directionality.of(context) == TextDirection.rtl;
+  // The sidebar is at the start: the right edge in Arabic.
+  return (rtl == hide)
+      ? Icons.keyboard_double_arrow_right_rounded
+      : Icons.keyboard_double_arrow_left_rounded;
+}
+
+/// «إخفاء القائمة», at the top of the reader's sidebar: a labelled button
+/// across the sidebar, so it reads at once as the way to close it (a bare
+/// icon in the corner did not).
+class _HideSidebarButton extends StatelessWidget {
+  const _HideSidebarButton({required this.onHide});
+
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Tooltip(
+        message: 'إخفاء القائمة لتوسيع مساحة القراءة',
+        child: Material(
+          color: scheme.primary.withValues(alpha: 0.08),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: scheme.primary.withValues(alpha: 0.18)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onHide,
+            hoverColor: scheme.primary.withValues(alpha: 0.08),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
+                children: [
+                  Icon(
+                    _sidebarArrow(context, hide: true),
+                    size: 20,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'إخفاء القائمة',
+                      style: GoogleFonts.cairo(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.close_fullscreen_rounded,
+                    size: 16,
+                    color: scheme.primary.withValues(alpha: 0.55),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The sidebar hidden: a thin strip beside the page (the whole strip is a
+/// button) that says what it brings back: an arrow button, the logo and
+/// «إظهار القائمة» written along it.
 class _CollapsedSidebar extends StatelessWidget {
   const _CollapsedSidebar({required this.onOpen});
 
   final VoidCallback onOpen;
+
+  static const double width = 52;
 
   @override
   Widget build(BuildContext context) {
@@ -1128,7 +1203,7 @@ class _CollapsedSidebar extends StatelessWidget {
           onTap: onOpen,
           hoverColor: scheme.primary.withValues(alpha: 0.06),
           child: Container(
-            width: 48,
+            width: width,
             decoration: BoxDecoration(
               border: BorderDirectional(
                 end: BorderSide(color: scheme.primary.withValues(alpha: 0.10)),
@@ -1137,9 +1212,36 @@ class _CollapsedSidebar extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(height: 12),
-                Icon(Icons.menu_rounded, color: scheme.primary),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    _sidebarArrow(context, hide: false),
+                    size: 22,
+                    color: scheme.onPrimary,
+                  ),
+                ),
                 const SizedBox(height: 14),
+                RotatedBox(
+                  quarterTurns: 3,
+                  child: Text(
+                    'إظهار القائمة',
+                    maxLines: 1,
+                    style: GoogleFonts.cairo(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                const Spacer(),
                 Image.asset(AppAssets.logo, width: 32, cacheWidth: 96),
+                const SizedBox(height: 14),
               ],
             ),
           ),

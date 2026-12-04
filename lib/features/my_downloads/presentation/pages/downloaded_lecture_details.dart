@@ -207,8 +207,8 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                   return TabBarView(
                     controller: _tabs,
                     children: [
-                      const ContentListSkeleton(),
-                      if (_withVideos) const ContentListSkeleton(),
+                      const ContentGridSkeleton(),
+                      if (_withVideos) const ContentGridSkeleton(),
                       if (_withQuizzes) const McqTabSkeleton(),
                     ],
                   );

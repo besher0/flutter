@@ -31,8 +31,8 @@ kotlin {
 
 android {
     namespace = "com.example.coursaty_student_and_teacher"
-    compileSdk = 36
-    ndkVersion = "29.0.14206865"
+    compileSdk = 37
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
