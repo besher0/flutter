@@ -110,6 +110,11 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # iOS plugins go through CocoaPods (Podfile, iOS 16). With Swift packages,
+  # flutter_tools rewrote its generated package at iOS 15 after raising it,
+  # and device_safety_info needs 16 («requires minimum platform version 16.0»).
+  config:
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
