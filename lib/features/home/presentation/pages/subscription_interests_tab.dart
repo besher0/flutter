@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/course_interest_model.dart';
@@ -48,11 +49,11 @@ class InterestsTab extends StatelessWidget {
           }
           return RefreshIndicator(
             onRefresh: () => _refresh(context),
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
+            // One per row on a phone, side by side on wider screens.
+            child: ResponsiveCardWrap(
               padding: const EdgeInsets.all(16),
+              spacing: 12,
               itemCount: state.interests.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) =>
                   _InterestCard(interest: state.interests[index]),
             ),

@@ -4,6 +4,7 @@ import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -30,9 +31,27 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
   File? _receipt;
   String? _validationMessage;
 
+  /// The gallery is open: a second tap would ask for it again, which the
+  /// picker refuses with `PlatformException(already_active)` (it crashed the
+  /// app).
+  bool _picking = false;
+
   Future<void> _chooseReceipt() async {
-    final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
-    if (picked == null) return;
+    if (_picking) return;
+    _picking = true;
+    final XFile? choice;
+    try {
+      choice = await _imagePicker.pickImage(source: ImageSource.gallery);
+    } on PlatformException catch (error) {
+      // already_active: Android still holds an earlier request (e.g. the app
+      // was restarted while the gallery was open). Nothing to do but wait.
+      debugPrint('receipt picker: ${error.code}');
+      return;
+    } finally {
+      _picking = false;
+    }
+    if (choice == null || !mounted) return;
+    final XFile picked = choice;
     final extension = picked.path.split('.').last.toLowerCase();
     final bytes = await picked.length();
     if (!_allowedExtensions.contains(extension)) {

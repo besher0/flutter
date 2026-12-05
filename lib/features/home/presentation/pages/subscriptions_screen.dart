@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -32,7 +33,8 @@ class SubscriptionsScreen extends StatefulWidget {
   State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
 }
 
-class _SubscriptionsScreenState extends State<SubscriptionsScreen>  with SingleTickerProviderStateMixin{
+class _SubscriptionsScreenState extends State<SubscriptionsScreen>
+    with SingleTickerProviderStateMixin {
   void _onBellTap() {
     context.push(GRouter.config.applicationRoutes.notifications);
   }
@@ -62,9 +64,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen>  with SingleT
   }
 
   late final TabController _tabController = TabController(
-      length: 3,
-      vsync: this,
-      initialIndex: 1
+    length: 3,
+    vsync: this,
+    initialIndex: 1,
   );
 
   Widget _tab({
@@ -199,10 +201,11 @@ class _SubscriptionsList extends StatelessWidget {
       onRefresh: onRefresh,
       // Fills the tab and always scrolls, so pull-to-refresh works with
       // only one or two courses too.
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-
+      // One card per row on a phone, two or three side by side on wider
+      // screens (each card has its own bottom space).
+      child: ResponsiveCardWrap(
         padding: const EdgeInsets.symmetric(horizontal: 16),
+        runSpacing: 0,
         itemCount: courses.length,
         itemBuilder: (context, index) {
           final s = courses[index];
@@ -254,7 +257,7 @@ class _SubscriptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final coverUrl = isExpired ? item.expiredCoverUrl : item.activeCoverUrl;
 
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
 

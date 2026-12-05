@@ -161,7 +161,7 @@ class _TabBarViewItem extends StatelessWidget {
                             SectionHeader(
                               title: years[index].year?.name ?? '',
                               showMore: false,
-                              color: AppColors.text,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                             AdaptiveCardRow(
                               height: 260,
@@ -171,6 +171,7 @@ class _TabBarViewItem extends StatelessWidget {
                                 return CourseCard(
                                   height: 230,
                                   title: item.name ?? '',
+                                  isFree: item.isFree ?? false,
                                   imageUrl: item.imageUrl ?? '',
                                   chips: [
                                     if (!(item.isFree ?? false))

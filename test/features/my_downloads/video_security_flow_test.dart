@@ -23,93 +23,122 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('student secure playback', () {
-    test('requests a challenge, signs the canonical payload, sends the proof', () async {
-      final adapter = _ScriptedAdapter()
-        ..on('playback-challenge', 201, _challengeBody('challenge-A', 1700))
-        ..on('playback-session', 201, _sessionBody());
-      final keys = _FakeKeyService();
-      final service = await _service(adapter, _studentPrefs(), keys);
+    test(
+      'requests a challenge, signs the canonical payload, sends the proof',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('playback-challenge', 201, _challengeBody('challenge-A', 1700))
+          ..on('playback-session', 201, _sessionBody());
+        final keys = _FakeKeyService();
+        final service = await _service(adapter, _studentPrefs(), keys);
 
-      final session = await service.createPlaybackSession(
-        videoId: _videoId,
-        preferredResolution: '720p',
-      );
+        final session = await service.createPlaybackSession(
+          videoId: _videoId,
+          preferredResolution: '720p',
+        );
 
-      expect(adapter.paths, [
-        '/v2/videos/$_videoId/playback-challenge',
-        '/v2/videos/$_videoId/playback-session',
-      ]);
-      expect(keys.registrations, 1);
-      expect(keys.signedPayloads.single, [
-        'action=video_playback',
-        'videoId=$_videoId',
-        'deviceId=$_deviceId',
-        'timestamp=1700',
-        'challenge=challenge-A',
-      ].join('\n'));
-      final body = adapter.bodies.last;
-      expect(body['challengeId'], 'challenge-A-id');
-      expect(body['challengeTimestamp'], 1700);
-      expect(body['deviceSignature'], 'sig-1');
-      expect(body.containsKey('userId'), isFalse);
-      expect(body.containsKey('studentId'), isFalse);
-      expect(body.containsKey('integrityToken'), isFalse); // unavailable -> omitted
-      expect(session.playbackHeaders, {
-        'X-Coursaty-Playback-Session': 'edge-token',
-      });
-    });
+        expect(adapter.paths, [
+          '/v2/videos/$_videoId/playback-challenge',
+          '/v2/videos/$_videoId/playback-session',
+        ]);
+        expect(keys.registrations, 1);
+        expect(
+          keys.signedPayloads.single,
+          [
+            'action=video_playback',
+            'videoId=$_videoId',
+            'deviceId=$_deviceId',
+            'timestamp=1700',
+            'challenge=challenge-A',
+          ].join('\n'),
+        );
+        final body = adapter.bodies.last;
+        expect(body['challengeId'], 'challenge-A-id');
+        expect(body['challengeTimestamp'], 1700);
+        expect(body['deviceSignature'], 'sig-1');
+        expect(body.containsKey('userId'), isFalse);
+        expect(body.containsKey('studentId'), isFalse);
+        expect(
+          body.containsKey('integrityToken'),
+          isFalse,
+        ); // unavailable -> omitted
+        expect(session.playbackHeaders, {
+          'X-Coursaty-Playback-Session': 'edge-token',
+        });
+      },
+    );
 
-    test('retries exactly once with a fresh challenge when the first is stale', () async {
-      final adapter = _ScriptedAdapter()
-        ..on('playback-challenge', 201, _challengeBody('c1', 1))
-        ..on('playback-challenge', 201, _challengeBody('c2', 2))
-        ..on('playback-session', 403, _error(VideoErrorCodes.challengeInvalid))
-        ..on('playback-session', 201, _sessionBody());
-      final service = await _service(adapter, _studentPrefs(), _FakeKeyService());
+    test(
+      'retries exactly once with a fresh challenge when the first is stale',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('playback-challenge', 201, _challengeBody('c1', 1))
+          ..on('playback-challenge', 201, _challengeBody('c2', 2))
+          ..on(
+            'playback-session',
+            403,
+            _error(VideoErrorCodes.challengeInvalid),
+          )
+          ..on('playback-session', 201, _sessionBody());
+        final service = await _service(
+          adapter,
+          _studentPrefs(),
+          _FakeKeyService(),
+        );
 
-      await service.createPlaybackSession(
-        videoId: _videoId,
-        preferredResolution: '720p',
-      );
+        await service.createPlaybackSession(
+          videoId: _videoId,
+          preferredResolution: '720p',
+        );
 
-      expect(
-        adapter.paths.where((p) => p.endsWith('playback-session')).length,
-        2,
-      );
-      expect(adapter.bodies.last['challengeId'], 'c2-id');
-    });
+        expect(
+          adapter.paths.where((p) => p.endsWith('playback-session')).length,
+          2,
+        );
+        expect(adapter.bodies.last['challengeId'], 'c2-id');
+      },
+    );
 
-    test('a missing Keystore bridge still sends the challenge, never a fake signature', () async {
-      final adapter = _ScriptedAdapter()
-        ..on('playback-challenge', 201, _challengeBody('c1', 1))
-        ..on('playback-session', 201, _sessionBody());
-      final keys = _FakeKeyService(signError: const VideoDeviceSecurityUnsupportedException());
-      final service = await _service(adapter, _studentPrefs(), keys);
+    test(
+      'a missing Keystore bridge still sends the challenge, never a fake signature',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('playback-challenge', 201, _challengeBody('c1', 1))
+          ..on('playback-session', 201, _sessionBody());
+        final keys = _FakeKeyService(
+          signError: const VideoDeviceSecurityUnsupportedException(),
+        );
+        final service = await _service(adapter, _studentPrefs(), keys);
 
-      await service.createPlaybackSession(
-        videoId: _videoId,
-        preferredResolution: '720p',
-      );
+        await service.createPlaybackSession(
+          videoId: _videoId,
+          preferredResolution: '720p',
+        );
 
-      expect(adapter.bodies.last['challengeId'], 'c1-id');
-      expect(adapter.bodies.last.containsKey('deviceSignature'), isFalse);
-    });
+        expect(adapter.bodies.last['challengeId'], 'c1-id');
+        expect(adapter.bodies.last.containsKey('deviceSignature'), isFalse);
+      },
+    );
 
-    test('unsupported platforms skip the proof entirely and let the server decide', () async {
-      final adapter = _ScriptedAdapter()..on('playback-session', 201, _sessionBody());
-      final service = await _service(
-        adapter,
-        _studentPrefs(),
-        _FakeKeyService(supported: false),
-      );
+    test(
+      'unsupported platforms skip the proof entirely and let the server decide',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('playback-session', 201, _sessionBody());
+        final service = await _service(
+          adapter,
+          _studentPrefs(),
+          _FakeKeyService(supported: false),
+        );
 
-      await service.createPlaybackSession(
-        videoId: _videoId,
-        preferredResolution: '720p',
-      );
+        await service.createPlaybackSession(
+          videoId: _videoId,
+          preferredResolution: '720p',
+        );
 
-      expect(adapter.paths, ['/v2/videos/$_videoId/playback-session']);
-    });
+        expect(adapter.paths, ['/v2/videos/$_videoId/playback-session']);
+      },
+    );
   });
 
   group('device replacement contract', () {
@@ -121,7 +150,11 @@ void main() {
           403,
           _error(VideoErrorCodes.deviceLimitReplacementRequired),
         );
-      final service = await _service(adapter, _studentPrefs(), _FakeKeyService());
+      final service = await _service(
+        adapter,
+        _studentPrefs(),
+        _FakeKeyService(),
+      );
 
       final error = await service
           .createPlaybackSession(videoId: _videoId, preferredResolution: '720p')
@@ -144,7 +177,10 @@ void main() {
     });
 
     test('a key mismatch is a replacement with its own reason', () {
-      final error = _dioError(409, _error(VideoErrorCodes.deviceKeyMismatchReplacementRequired));
+      final error = _dioError(
+        409,
+        _error(VideoErrorCodes.deviceKeyMismatchReplacementRequired),
+      );
 
       expect(
         DeviceReplacementRequiredException.fromError(error)?.reason,
@@ -153,7 +189,10 @@ void main() {
     });
 
     test('other 403s are not mistaken for replacement', () {
-      final error = _dioError(403, _error(VideoErrorCodes.subscriptionRequired));
+      final error = _dioError(
+        403,
+        _error(VideoErrorCodes.subscriptionRequired),
+      );
 
       expect(DeviceReplacementRequiredException.matches(error), isFalse);
       expect(
@@ -162,45 +201,59 @@ void main() {
       );
     });
 
-    test('replacement is authenticated and identifies only the installation', () async {
-      SharedPreferences.setMockInitialValues({});
-      final calls = <String>[];
-      _mockKeystoreChannel(calls);
-      final adapter = _ScriptedAdapter()..on('video-key/replace', 201, {'replaced': true});
-      final keys = VideoDeviceKeyService(
-        Dio()..httpClientAdapter = adapter,
-        _studentPrefs(),
-        isSupported: true,
-      );
+    test(
+      'replacement is authenticated and identifies only the installation',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final calls = <String>[];
+        _mockKeystoreChannel(calls);
+        final adapter = _ScriptedAdapter()
+          ..on('video-key/replace', 201, {'replaced': true});
+        final keys = VideoDeviceKeyService(
+          Dio()..httpClientAdapter = adapter,
+          _studentPrefs(),
+          isSupported: true,
+        );
 
-      await keys.replaceDevice();
+        await keys.replaceDevice();
 
-      expect(adapter.paths, ['/v2/devices/video-key/replace']);
-      expect(adapter.headers.last[HttpHeaders.authorizationHeader], 'Bearer student-token');
-      expect(adapter.bodies.last, {
-        'deviceId': _deviceId,
-        'publicKey': 'spki-public-key',
-        'algorithm': 'ECDSA_P256_SHA256',
-      });
-      expect(calls, ['ensureVideoDeviceKey', 'getVideoDevicePublicKey']);
-    });
+        expect(adapter.paths, ['/v2/devices/video-key/replace']);
+        expect(
+          adapter.headers.last[HttpHeaders.authorizationHeader],
+          'Bearer student-token',
+        );
+        expect(adapter.bodies.last, {
+          'deviceId': _deviceId,
+          'publicKey': 'spki-public-key',
+          'algorithm': 'ECDSA_P256_SHA256',
+        });
+        expect(calls, ['ensureVideoDeviceKey', 'getVideoDevicePublicKey']);
+      },
+    );
 
-    test('registration surfaces the replacement code from the key endpoint', () async {
-      SharedPreferences.setMockInitialValues({});
-      _mockKeystoreChannel([]);
-      final adapter = _ScriptedAdapter()
-        ..on('devices/video-key', 403, _error(VideoErrorCodes.deviceLimitReplacementRequired));
-      final keys = VideoDeviceKeyService(
-        Dio()..httpClientAdapter = adapter,
-        _studentPrefs(),
-        isSupported: true,
-      );
+    test(
+      'registration surfaces the replacement code from the key endpoint',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        _mockKeystoreChannel([]);
+        final adapter = _ScriptedAdapter()
+          ..on(
+            'devices/video-key',
+            403,
+            _error(VideoErrorCodes.deviceLimitReplacementRequired),
+          );
+        final keys = VideoDeviceKeyService(
+          Dio()..httpClientAdapter = adapter,
+          _studentPrefs(),
+          isSupported: true,
+        );
 
-      await expectLater(
-        keys.ensureAndRegister(),
-        throwsA(isA<DeviceReplacementRequiredException>()),
-      );
-    });
+        await expectLater(
+          keys.ensureAndRegister(),
+          throwsA(isA<DeviceReplacementRequiredException>()),
+        );
+      },
+    );
 
     test('iOS (no native bridge) fails closed with a clear message', () async {
       final keys = VideoDeviceKeyService(
@@ -225,43 +278,54 @@ void main() {
   });
 
   group('role isolation', () {
-    test('guest session never carries a stale JWT from shared Dio defaults', () async {
-      final adapter = _ScriptedAdapter()..on('guest-playback-session', 201, _sessionBody());
-      final dio = Dio()
-        ..httpClientAdapter = adapter
-        ..options.headers[HttpHeaders.authorizationHeader] = 'Bearer stale';
-      SharedPreferences.setMockInitialValues({});
-      final service = VideoAccessService(
-        dio,
-        _FakePrefs(isGuest: true, isStudent: true),
-        await SharedPreferences.getInstance(),
-        deviceKeyService: _FakeKeyService(),
-        playIntegrityService: _UnavailableIntegrity(),
-      );
+    test(
+      'guest session never carries a stale JWT from shared Dio defaults',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('guest-playback-session', 201, _sessionBody());
+        final dio = Dio()
+          ..httpClientAdapter = adapter
+          ..options.headers[HttpHeaders.authorizationHeader] = 'Bearer stale';
+        SharedPreferences.setMockInitialValues({});
+        final service = VideoAccessService(
+          dio,
+          _FakePrefs(isGuest: true, isStudent: true),
+          await SharedPreferences.getInstance(),
+          deviceKeyService: _FakeKeyService(),
+          playIntegrityService: _UnavailableIntegrity(),
+        );
 
-      await service.createGuestPlaybackSession(videoId: _videoId);
+        await service.createGuestPlaybackSession(videoId: _videoId);
 
-      expect(adapter.headers.last[HttpHeaders.authorizationHeader], isNull);
-    });
+        expect(adapter.headers.last[HttpHeaders.authorizationHeader], isNull);
+      },
+    );
 
-    test('teachers skip device registration, challenges and signatures', () async {
-      final adapter = _ScriptedAdapter()..on('playback-session', 201, _sessionBody());
-      final keys = _FakeKeyService();
-      final service = await _service(
-        adapter,
-        _FakePrefs(isGuest: false, isTeacher: true, token: 'teacher-token'),
-        keys,
-      );
+    test(
+      'teachers skip device registration, challenges and signatures',
+      () async {
+        final adapter = _ScriptedAdapter()
+          ..on('playback-session', 201, _sessionBody());
+        final keys = _FakeKeyService();
+        final service = await _service(
+          adapter,
+          _FakePrefs(isGuest: false, isTeacher: true, token: 'teacher-token'),
+          keys,
+        );
 
-      await service.createTeacherPlaybackSession(
-        videoId: _videoId,
-        preferredResolution: '480p',
-      );
+        await service.createTeacherPlaybackSession(
+          videoId: _videoId,
+          preferredResolution: '480p',
+        );
 
-      expect(adapter.paths, ['/v2/videos/$_videoId/playback-session']);
-      expect(keys.registrations, 0);
-      expect(adapter.bodies.last, {'deviceId': _deviceId, 'preferredResolution': '480p'});
-    });
+        expect(adapter.paths, ['/v2/videos/$_videoId/playback-session']);
+        expect(keys.registrations, 0);
+        expect(adapter.bodies.last, {
+          'deviceId': _deviceId,
+          'preferredResolution': '480p',
+        });
+      },
+    );
 
     test('teachers cannot use the student download endpoint', () async {
       final adapter = _ScriptedAdapter();
@@ -272,7 +336,10 @@ void main() {
       );
 
       expect(
-        () => service.createDownloadSession(videoId: _videoId, preferredResolution: '720p'),
+        () => service.createDownloadSession(
+          videoId: _videoId,
+          preferredResolution: '720p',
+        ),
         throwsStateError,
       );
       expect(adapter.paths, isEmpty);
@@ -285,7 +352,10 @@ void main() {
       final keys = _FakeKeyService();
       final service = await _service(adapter, _studentPrefs(), keys);
 
-      await service.createDownloadSession(videoId: _videoId, preferredResolution: '720p');
+      await service.createDownloadSession(
+        videoId: _videoId,
+        preferredResolution: '720p',
+      );
 
       expect(keys.signedPayloads.single, startsWith('action=video_download\n'));
       expect(adapter.bodies.last['deviceSignature'], 'sig-1');
@@ -293,7 +363,8 @@ void main() {
   });
 
   group('HLS variant selection', () {
-    const master = '#EXTM3U\n'
+    const master =
+        '#EXTM3U\n'
         '#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\n360p/video.m3u8\n'
         '#EXT-X-STREAM-INF:BANDWIDTH=1400000,RESOLUTION=854x480\n480p/video.m3u8\n'
         '#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720\n720p/video.m3u8\n';
@@ -306,10 +377,39 @@ void main() {
       );
     });
 
-    test('falls back to the first variant for an unknown height', () {
+    test('a missing height gets the nearest one below it', () {
       expect(
         selectHlsVariant(master, base, '1080p').toString(),
+        'https://gw.example/guid/720p/video.m3u8',
+      );
+      expect(
+        selectHlsVariant(master, base, '240p').toString(),
         'https://gw.example/guid/360p/video.m3u8',
+      );
+    });
+
+    test('never 1080p while a lower variant exists', () {
+      const withFullHd =
+          '#EXTM3U\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080\n1080p/video.m3u8\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\n360p/video.m3u8\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720\n720p/video.m3u8\n';
+      expect(
+        selectHlsVariant(withFullHd, base, '1080p').toString(),
+        'https://gw.example/guid/720p/video.m3u8',
+      );
+      expect(
+        selectHlsVariant(withFullHd, base, 'auto').toString(),
+        'https://gw.example/guid/720p/video.m3u8',
+      );
+      // Only 1080p: it still plays.
+      expect(
+        selectHlsVariant(
+          '#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080\n1080p/video.m3u8\n',
+          base,
+          '720p',
+        ).toString(),
+        'https://gw.example/guid/1080p/video.m3u8',
       );
     });
 
@@ -355,15 +455,21 @@ void main() {
       expect(params.data()['duration'], 61);
     });
 
-    test('lecture video duration is read from the backend "duration" field', () {
-      expect(Video.fromJson({'id': 'v', 'duration': 754}).durationSeconds, 754);
-      expect(
-        Video.fromJson({'id': 'v', 'durationSeconds': 30}).durationSeconds,
-        30,
-        reason: 'locally cached lecture JSON still uses the old key',
-      );
-      expect(Video.fromJson({'id': 'v'}).durationSeconds, isNull);
-    });
+    test(
+      'lecture video duration is read from the backend "duration" field',
+      () {
+        expect(
+          Video.fromJson({'id': 'v', 'duration': 754}).durationSeconds,
+          754,
+        );
+        expect(
+          Video.fromJson({'id': 'v', 'durationSeconds': 30}).durationSeconds,
+          30,
+          reason: 'locally cached lecture JSON still uses the old key',
+        );
+        expect(Video.fromJson({'id': 'v'}).durationSeconds, isNull);
+      },
+    );
 
     test('lecture metadata without videoUrl still parses', () {
       final video = Video.fromJson({
@@ -392,7 +498,9 @@ void main() {
       );
     });
 
-    Future<OfflineLicenseService> licenseService(Map<String, Object> prefs) async {
+    Future<OfflineLicenseService> licenseService(
+      Map<String, Object> prefs,
+    ) async {
       final publicKey = await keyPair.extractPublicKey();
       SharedPreferences.setMockInitialValues({
         'offline_public_key_k1': jsonEncode({
@@ -425,23 +533,34 @@ void main() {
       expect(result.isValid, isTrue, reason: result.message);
     });
 
-    test('a device clock set back below the high-water mark requires going online', () async {
-      final now = DateTime.now().toUtc();
-      final service = await licenseService({
-        'trustedServerTime': now.subtract(const Duration(days: 1)).toIso8601String(),
-        'trustedLocalRecordedTime': now.subtract(const Duration(days: 1)).toIso8601String(),
-        OfflineLicenseService.clockHighWaterKey:
-            now.add(const Duration(days: 6)).toIso8601String(),
-      });
+    test(
+      'a device clock set back below the high-water mark requires going online',
+      () async {
+        final now = DateTime.now().toUtc();
+        final service = await licenseService({
+          'trustedServerTime': now
+              .subtract(const Duration(days: 1))
+              .toIso8601String(),
+          'trustedLocalRecordedTime': now
+              .subtract(const Duration(days: 1))
+              .toIso8601String(),
+          OfflineLicenseService.clockHighWaterKey: now
+              .add(const Duration(days: 6))
+              .toIso8601String(),
+        });
 
-      final result = await service.validate(
-        license: license,
-        videoId: _videoId,
-        contentVersion: 1,
-      );
-      expect(result.isValid, isFalse);
-      expect(result.reason, OfflineLicenseInvalidReason.trustedTimeUnavailable);
-    });
+        final result = await service.validate(
+          license: license,
+          videoId: _videoId,
+          contentVersion: 1,
+        );
+        expect(result.isValid, isFalse);
+        expect(
+          result.reason,
+          OfflineLicenseInvalidReason.trustedTimeUnavailable,
+        );
+      },
+    );
 
     test('rejects another account and a changed content version', () async {
       final now = DateTime.now().toUtc().toIso8601String();
@@ -456,11 +575,19 @@ void main() {
       );
 
       expect(
-        (await service.validate(license: otherUser, videoId: _videoId, contentVersion: 1)).reason,
+        (await service.validate(
+          license: otherUser,
+          videoId: _videoId,
+          contentVersion: 1,
+        )).reason,
         OfflineLicenseInvalidReason.userMismatch,
       );
       expect(
-        (await service.validate(license: license, videoId: _videoId, contentVersion: 2)).reason,
+        (await service.validate(
+          license: license,
+          videoId: _videoId,
+          contentVersion: 2,
+        )).reason,
         OfflineLicenseInvalidReason.contentVersionMismatch,
       );
     });
@@ -609,7 +736,11 @@ Map<String, dynamic> _error(String code) => {
 
 DioException _dioError(int status, Map<String, dynamic> data) => DioException(
   requestOptions: RequestOptions(),
-  response: Response(requestOptions: RequestOptions(), statusCode: status, data: data),
+  response: Response(
+    requestOptions: RequestOptions(),
+    statusCode: status,
+    data: data,
+  ),
 );
 
 Future<OfflineLicense> _signedLicense(
@@ -641,17 +772,18 @@ Future<OfflineLicense> _signedLicense(
 
 void _mockKeystoreChannel(List<String> calls) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('coursaty/video_security'), (
-        call,
-      ) async {
-        calls.add(call.method);
-        switch (call.method) {
-          case 'getVideoDevicePublicKey':
-            return 'spki-public-key';
-          default:
-            return null;
-        }
-      });
+      .setMockMethodCallHandler(
+        const MethodChannel('coursaty/video_security'),
+        (call) async {
+          calls.add(call.method);
+          switch (call.method) {
+            case 'getVideoDevicePublicKey':
+              return 'spki-public-key';
+            default:
+              return null;
+          }
+        },
+      );
 }
 
 class _FakeKeyService extends VideoDeviceKeyService {

@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/features/norifications/presentation/bloc/notifications_bloc.dart';
 import 'package:flutter/material.dart' hide Notification;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -57,19 +58,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                       )
                     : state.notifications.isNotEmpty
-                    ? ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: state.notifications.length,
-                        separatorBuilder: (_, __) => Divider(
-                          height: 1,
-                          color: AppColors.primaryLightTrack,
+                    ? ReadableWidth(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: state.notifications.length,
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            color: AppColors.primaryLightTrack,
+                          ),
+                          itemBuilder: (context, i) {
+                            return NotificationTile(
+                              item: state.notifications[i],
+                              fromTeacher: false,
+                            );
+                          },
                         ),
-                        itemBuilder: (context, i) {
-                          return NotificationTile(
-                            item: state.notifications[i],
-                            fromTeacher: false,
-                          );
-                        },
                       )
                     : EmptyNotificationsState();
               },

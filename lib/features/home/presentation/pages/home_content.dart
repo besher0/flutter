@@ -7,13 +7,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/widgets/app_drawer.dart';
+import '../../../../core/platform/app_layout.dart';
 import '../../../../app/widgets/try_again_widget.dart';
+import '../../../../core/common/helper/show_message.dart';
 import '../../../../core/routes/router.dart';
 import '../../../../core/common/constant/configuration/feature_flags.dart';
 import '../../../sales_points/presentation/widgets/point_of_sale_card.dart';
 import '../bloc/home_bloc.dart';
 import '../widgets/banner_carousel.dart';
 import '../widgets/home_skeletons.dart';
+import '../widgets/home_sizes.dart';
 
 import '../widgets/section_card.dart';
 import '../widgets/section_header.dart';
@@ -27,17 +30,22 @@ class HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop shell: the sidebar holds the drawer's items and the
+    // notifications, the section header the greeting and the search.
+    final embedded = EmbeddedInDesktopShell.of(context);
     return Scaffold(
-      appBar: HomeAppBar(
-        onBellTap: () {
-          context.push(GRouter.config.applicationRoutes.notifications);
-        },
-        onSearch: () {
-          openSearch.value = true;
-        },
-        onMenuTap: () => Scaffold.of(context).openDrawer(),
-      ),
-      drawer: const AppDrawer(),
+      appBar: embedded
+          ? null
+          : HomeAppBar(
+              onBellTap: () {
+                context.push(GRouter.config.applicationRoutes.notifications);
+              },
+              onSearch: () {
+                openSearch.value = true;
+              },
+              onMenuTap: () => Scaffold.of(context).openDrawer(),
+            ),
+      drawer: embedded ? null : const AppDrawer(),
       body: SafeArea(
         child: ValueListenableBuilder(
           valueListenable: openSearch,
@@ -65,12 +73,14 @@ class HomeContent extends StatelessWidget {
               final programs = state.homeResponseModel?.programs ?? [];
               final subjects = state.homeResponseModel?.subjects ?? [];
               return RefreshIndicator(
-                onRefresh: () async {
-                  BlocProvider.of<HomeBloc>(context).add(GetHomeContentEvent());
-                },
+                // Waits for the new content (the spinner used to vanish at
+                // once, as if nothing happened).
+                onRefresh: () => refreshStudentHome(context),
                 child: SingleChildScrollView(
                   physics: AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: HomeSizes.pagePadding,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -86,24 +96,27 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 130,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: teachers.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, i) {
-                              final teacher = teachers[i];
-                              return TeacherAvatarName(
-                                name: teacher.name ?? '',
-                                imageUrl: teacher.image ?? '',
-                                onTap: () {
-                                  context.push(
-                                    '${GRouter.config.applicationRoutes.teacherDetails}/${teacher.id}/${teacher.name}',
-                                  );
-                                },
-                              );
-                            },
+                          height: HomeSizes.teacherRowHeight,
+                          // Desktop: the mouse drags the row too.
+                          child: HorizontalMouseDrag(
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: teachers.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.teacherSpacing),
+                              itemBuilder: (context, i) {
+                                final teacher = teachers[i];
+                                return TeacherAvatarName(
+                                  name: teacher.name ?? '',
+                                  imageUrl: teacher.image ?? '',
+                                  onTap: () {
+                                    context.push(
+                                      '${GRouter.config.applicationRoutes.teacherDetails}/${teacher.id}/${teacher.name}',
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                           ),
                         ),
                       },
@@ -118,23 +131,26 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 200,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: subjects.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 20),
-                            itemBuilder: (context, i) => SectionCard(
-                              subject: subjects[i],
-                              onTap: () {
-                                context.push(
-                                  '${GRouter.config.applicationRoutes.coursesBySubject}/${subjects[i].id}/true',
-                                );
-                              },
+                          height: HomeSizes.sectionCardHeight,
+                          // Desktop: the mouse drags the row too.
+                          child: HorizontalMouseDrag(
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: subjects.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.sectionCardSpacing),
+                              itemBuilder: (context, i) => SectionCard(
+                                subject: subjects[i],
+                                onTap: () {
+                                  context.push(
+                                    '${GRouter.config.applicationRoutes.coursesBySubject}/${subjects[i].id}/true',
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: HomeSizes.sectionGap),
                       },
                       if (programs.isNotEmpty) ...{
                         SectionHeader(
@@ -147,23 +163,26 @@ class HomeContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 200,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: programs.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 20),
-                            itemBuilder: (context, i) => SectionCard(
-                              subject: programs[i],
-                              onTap: () {
-                                context.push(
-                                  '${GRouter.config.applicationRoutes.coursesBySubject}/${programs[i].id}/false',
-                                );
-                              },
+                          height: HomeSizes.sectionCardHeight,
+                          // Desktop: the mouse drags the row too.
+                          child: HorizontalMouseDrag(
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: programs.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(width: HomeSizes.sectionCardSpacing),
+                              itemBuilder: (context, i) => SectionCard(
+                                subject: programs[i],
+                                onTap: () {
+                                  context.push(
+                                    '${GRouter.config.applicationRoutes.coursesBySubject}/${programs[i].id}/false',
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: HomeSizes.sectionGap),
                       },
                       if (SubscriptionFeatureFlags.showPointsOfSale)
                         BlocBuilder<SalesPointsBloc, SalesPointsState>(
@@ -229,4 +248,29 @@ class HomeContent extends StatelessWidget {
   void _goToTeachers(BuildContext context) {
     context.push(GRouter.config.applicationRoutes.teachers);
   }
+}
+
+/// Reloads the student's home (content, courses, ads); completes when the
+/// content arrived (true when it did). The desktop header's refresh button
+/// and the pull-to-refresh wait on it.
+Future<bool> refreshStudentHome(BuildContext context) async {
+  final home = context.read<HomeBloc>();
+  final done = home.stream
+      .where((state) => !state.getHomeContent.isLoading)
+      .first
+      .timeout(const Duration(seconds: 30), onTimeout: () => home.state);
+  home
+    ..add(GetHomeContentEvent())
+    ..add(GetMyActiveCourses())
+    ..add(GetAdvertisementsEvent());
+  final result = await done;
+  // A failed reload kept the old content silently: say so.
+  if (result.getHomeContent.isFailed) {
+    showMessage(
+      result.errorMessage.isEmpty
+          ? 'تعذر تحديث الصفحة، حاول مرة أخرى'
+          : result.errorMessage,
+    );
+  }
+  return !result.getHomeContent.isFailed;
 }

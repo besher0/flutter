@@ -12,6 +12,8 @@ import 'package:coursaty_student_and_teacher/features/course_content_management/
 import 'package:coursaty_student_and_teacher/features/course_content_management/domain/usecases/upsert_video_segment_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/domain/usecases/upsert_video_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/bloc/course_content_management_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/bloc/video_upload_origin.dart';
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/percent_indicator.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
 import 'package:flutter/material.dart';
@@ -79,21 +81,51 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
       ).add(GetVideoSegmentsEvent(widget.video!.id!));
     }
     chooseFile.addListener(() {
-      if (chooseFile.value != null) {
+      // Never while another video uploads: choosing a file replaces (and
+      // cancels) the one in flight.
+      if (chooseFile.value != null && !_otherUploadRunning) {
         BlocProvider.of<CourseContentManagementBloc>(
           context,
         ).add(VideoSelectedEvent(file: chooseFile.value!));
       }
     });
-    if (widget.isForEdit) {
-      BlocProvider.of<CourseContentManagementBloc>(
-        context,
-      ).add(VideoSelectedEvent(file: null));
-      BlocProvider.of<CourseContentManagementBloc>(context).upsertVideoParams =
-          null;
+    final bloc = BlocProvider.of<CourseContentManagementBloc>(context);
+    if (bloc.hasActiveVideoUpload) {
+      // This page's upload: back to it with its fields. Another video's:
+      // left alone (resetting the chosen file here used to cancel it).
+      if (_isThisPage(bloc.uploadOrigin)) {
+        _mine = true;
+        _restoreUploadFields();
+      }
+    } else if (!widget.isForEdit &&
+        _paramsAreThisPage(bloc.upsertVideoParams)) {
+      // A new video whose save failed: its fields and file are kept.
+      _restoreUploadFields();
     } else {
-      _initializeCurrentUploadedData();
+      bloc.add(VideoSelectedEvent(file: null));
+      bloc.upsertVideoParams = null;
     }
+  }
+
+  /// Set once this page saves (or finds its own upload running): only then
+  /// does it react to the save's result (another page's upload finishing
+  /// must not close it).
+  bool _mine = false;
+
+  bool _isThisPage(VideoUploadOrigin? origin) =>
+      origin != null &&
+      origin.isPageOf(lectureId: widget.lectureId, videoId: widget.video?.id);
+
+  bool _paramsAreThisPage(UpsertVideoParams? params) =>
+      params != null &&
+      params.lectureId == widget.lectureId &&
+      params.videoId == widget.video?.id;
+
+  /// Another video is uploading (or paused): this page must not save or
+  /// choose a file until it ends (one upload at a time).
+  bool get _otherUploadRunning {
+    final bloc = BlocProvider.of<CourseContentManagementBloc>(context);
+    return bloc.hasActiveVideoUpload && !_isThisPage(bloc.uploadOrigin);
   }
 
   final GlobalKey<FormState> formKey = GlobalKey();
@@ -303,16 +335,26 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
                           ),
                         ],
                         10.verticalSpace,
-                        // if (!widget.isForEdit) ...{
-                        CustomChooseFileButton(
-                          title: "اختر فيديو",
-                          usedForImage: false,
-                          usedForFile: false,
-                          choosedFile: chooseFile,
-                          choosedFileSize: videoSize,
-                          videoDuration: videoDuration,
+                        BlocBuilder<
+                          CourseContentManagementBloc,
+                          CourseContentManagementState
+                        >(
+                          buildWhen: (p, c) =>
+                              p.uploadingProgress.length !=
+                                  c.uploadingProgress.length ||
+                              p.currentlyUploadingFile?.path !=
+                                  c.currentlyUploadingFile?.path,
+                          builder: (context, _) => _otherUploadRunning
+                              ? const SizedBox.shrink()
+                              : CustomChooseFileButton(
+                                  title: "اختر فيديو",
+                                  usedForImage: false,
+                                  usedForFile: false,
+                                  choosedFile: chooseFile,
+                                  choosedFileSize: videoSize,
+                                  videoDuration: videoDuration,
+                                ),
                         ),
-                        // },
                       ],
                     ),
                   ),
@@ -322,6 +364,7 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
                   >(
                     listenWhen: (p, c) => p.upsertLecture != c.upsertLecture,
                     listener: (context, state) {
+                      if (!_mine) return;
                       if (state.upsertLecture.isFailed) {
                         AppHaptics.error();
                         showMessage(state.errorMessage);
@@ -339,12 +382,32 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
                     },
                     builder: (context, state) {
                       final path = state.currentlyUploadingFile?.path;
+                      final origin =
+                          BlocProvider.of<CourseContentManagementBloc>(
+                            context,
+                          ).uploadOrigin;
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (path != null &&
+                            if (_otherUploadRunning)
+                              OtherVideoUploadNotice(
+                                videoName:
+                                    BlocProvider.of<
+                                          CourseContentManagementBloc
+                                        >(context)
+                                        .upsertVideoParams
+                                        ?.videoName,
+                                onOpen: origin == null
+                                    ? null
+                                    : () => openVideoUploadPage(
+                                        context,
+                                        origin,
+                                        replace: true,
+                                      ),
+                              )
+                            else if (path != null &&
                                 state.uploadingProgress.containsKey(path)) ...{
                               if (!state.uploadPaused ||
                                   state.uploadingProgress[path]! >= 0)
@@ -396,12 +459,25 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
   }
 
   void _submit(BuildContext context, CourseContentManagementState state) {
+    if (_otherUploadRunning) return;
     if (!formKey.currentState!.validate()) return;
     if (widget.video == null && state.currentlyUploadingFile == null) {
       showMessage("رجاء قم باختيار فيديو");
       return;
     }
-    BlocProvider.of<CourseContentManagementBloc>(context).add(
+    final bloc = BlocProvider.of<CourseContentManagementBloc>(context);
+    _mine = true;
+    // A file is uploaded: remember this page, so the teacher can come back
+    // to it from the lesson, the course or the home while it uploads.
+    if (state.currentlyUploadingFile != null) {
+      bloc.uploadOrigin = VideoUploadOrigin(
+        lectureId: widget.lectureId,
+        courseId: widget.courseId,
+        video: widget.video,
+        preferredResolution: widget.preferredResolution,
+      );
+    }
+    bloc.add(
       UpsertVideoEvent(
         UpsertVideoParams(
           // Duration only describes a newly chosen file; edits without one
@@ -455,18 +531,17 @@ class _AddVideoScreenState extends State<AddVideoScreen> {
     return null;
   }
 
-  void _initializeCurrentUploadedData() {
+  /// The fields this page's upload was saved with.
+  void _restoreUploadFields() {
     final UpsertVideoParams? params =
         GetIt.I<CourseContentManagementBloc>().upsertVideoParams;
     if (params != null) {
-      setState(() {
-        name.text = params.videoName;
-        description.text = params.description ?? '';
-        sortOrder.text = params.sortOrder ?? '';
-        isFree.value = params.isFree;
-        videoSize.text = params.videoSize ?? '';
-        videoDuration.text = params.duration?.toString() ?? '';
-      });
+      name.text = params.videoName;
+      description.text = params.description ?? '';
+      sortOrder.text = params.sortOrder ?? '';
+      isFree.value = params.isFree;
+      videoSize.text = params.videoSize ?? '';
+      videoDuration.text = params.duration?.toString() ?? '';
     }
   }
 }

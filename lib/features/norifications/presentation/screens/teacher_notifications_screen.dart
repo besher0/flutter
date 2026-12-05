@@ -116,7 +116,7 @@ class _TeacherNotificationsScreenState
                               shrinkWrap: true,
                               separatorBuilder: (_, __) => Divider(
                                 height: 1,
-                                color: AppColors.primaryLightTrack,
+                                color: Theme.of(context).colorScheme.outline,
                               ),
                               itemBuilder: (context, i) {
                                 return NotificationTile(
@@ -144,7 +144,7 @@ class _TeacherNotificationsScreenState
                               shrinkWrap: true,
                               separatorBuilder: (_, __) => Divider(
                                 height: 1,
-                                color: AppColors.primaryLightTrack,
+                                color: Theme.of(context).colorScheme.outline,
                               ),
                               itemBuilder: (context, i) {
                                 return NotificationTile(

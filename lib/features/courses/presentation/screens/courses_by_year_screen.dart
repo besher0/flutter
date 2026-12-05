@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -82,13 +83,16 @@ class _CoursesByYearScreenState extends State<CoursesByYearScreen> {
                               }
                               return false;
                             },
-                            child: ListView.builder(
+                            child: AdaptiveCardList(
+                              shrinkWrap: true,
+                              itemCount: state.coursesOfYear.items.length,
                               itemBuilder: (context, index) {
                                 final course = state.coursesOfYear.items[index];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 16),
                                   child: CourseCard(
                                     title: course.name ?? '',
+                                    isFree: course.isFree ?? false,
                                     imageUrl: course.imageUrl ?? '',
                                     chips: [
                                       if (!(course.isFree ?? false))

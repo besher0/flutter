@@ -8,7 +8,9 @@ import 'package:coursaty_student_and_teacher/features/courses/data/model/video_i
 import 'package:coursaty_student_and_teacher/features/courses/domain/use_case/get_lecture_details_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/courses/domain/use_case/get_teacher_courses_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/courses/domain/use_case/toggle_video_interaction_usecase.dart';
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/platform/lesson_content_policy.dart';
 import '../../../../core/api/client_config.dart';
 import '../../../../core/api/detect_server.dart';
 import '../../../../core/api/methods/get.dart';
@@ -171,20 +173,21 @@ class CoursesRemoteDataSource {
         : (mp4.isNotEmpty
               ? mp4
               : resolutionModelFromJson(
-                  (data['availableResolutions'] as List?)
-                          ?.cast<dynamic>() ??
+                  (data['availableResolutions'] as List?)?.cast<dynamic>() ??
                       const [],
                 ));
 
-    return resolutions
-        .map(
-          (resolution) => resolution.sizeBytes == null
-              ? resolution.copyWith(
-                  sizeBytes: mp4Sizes[resolution.resolution],
-                )
-              : resolution,
-        )
-        .toList();
+    return selectableResolutions(
+      resolutions
+          .map(
+            (resolution) => resolution.sizeBytes == null
+                ? resolution.copyWith(
+                    sizeBytes: mp4Sizes[resolution.resolution],
+                  )
+                : resolution,
+          )
+          .toList(),
+    );
   }
 
   Future<CourseStatisticsModel> getCourseStatistics(
@@ -233,16 +236,33 @@ class CoursesRemoteDataSource {
   Future<LectureDetailsModel> getLectureDetails(
     GetLectureDetailsParams param,
   ) async {
-    final GetClient<LectureDetailsModel> getLectureDetails = GetClient(
+    GetClient<LectureDetailsModel> request(String endpoint) => GetClient(
       serverName: ServerName.master,
       requestPrams: RequestConfig(
-        endpoint: EndPoints.getLectureDetails(id: param.lectureId),
+        endpoint: endpoint,
         response: ResponseValue(
           fromJson: (data) => LectureDetailsModel.fromJson(data),
         ),
       ),
     );
-    return getLectureDetails();
+    if (LessonContentPolicy.videosAvailable) {
+      return request(EndPoints.getLectureDetails(id: param.lectureId))();
+    }
+    // Windows student: the desktop request (files only: never videos or
+    // quizzes).
+    try {
+      return await request(
+        EndPoints.getLectureDesktopDetails(id: param.lectureId),
+      )();
+    } on DioException catch (error) {
+      // A server from before the Windows student version has no such route:
+      // the usual details, with the videos and quizzes dropped here.
+      if (error.response?.statusCode != 404) rethrow;
+      final details = await request(
+        EndPoints.getLectureDetails(id: param.lectureId),
+      )();
+      return details.copyWith(videos: const [], questions: const []);
+    }
   }
 
   Future<List<CourseModel>> getCoursesByYear(

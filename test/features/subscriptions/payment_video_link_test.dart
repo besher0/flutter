@@ -63,6 +63,15 @@ void main() {
       });
       expect(info.paymentVideoUrl, isNull);
       expect(info.hasPaymentVideo, isFalse);
+      // The page still shows the app's own video.
+      expect(info.paymentVideoLink, 'https://t.me/coursaty_application/76');
+    });
+
+    test('a blank backend link falls back to the app video', () {
+      final info = CoursePaymentInfo.fromJson({
+        'course': {'id': 'c1', 'name': 'x', 'paymentVideoUrl': '  '},
+      });
+      expect(info.paymentVideoLink, 'https://t.me/coursaty_application/76');
     });
 
     test('is read from the course-details payload when set', () {
@@ -75,6 +84,7 @@ void main() {
       });
       expect(info.paymentVideoUrl, 'https://t.me/coursaty/123');
       expect(info.hasPaymentVideo, isTrue);
+      expect(info.paymentVideoLink, 'https://t.me/coursaty/123');
     });
   });
 }

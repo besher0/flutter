@@ -1,3 +1,7 @@
+import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/free_course_badge.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/lecture_grid.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_link_tile.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
@@ -46,7 +50,7 @@ class _DownloadedCourseDetailsState extends State<DownloadedCourseDetails>
   late final TabController _tabController = TabController(
     length: 2,
     vsync: this,
-      initialIndex: 1
+    initialIndex: 1,
   );
   ScreenCaptureLease? _captureLease;
 
@@ -75,9 +79,7 @@ class _DownloadedCourseDetailsState extends State<DownloadedCourseDetails>
           icon: Icon(Icons.delete, color: context.colorScheme.error),
         ),
         onShareTap: () {
-          Share.share(
-            'https://coursay.duckdns.org/course?cid=${widget.course.course!.id}',
-          );
+          Share.share(ContentLinks.course(widget.course.course!.id!));
         },
       ),
       body: SafeArea(
@@ -109,9 +111,18 @@ class _DownloadedCourseDetailsState extends State<DownloadedCourseDetails>
                           ),
                         ),
                       ),
-                      // Hidden entirely when the course price is not visible,
-                      // or on an iPhone whose admin setting hides paid content.
-                      if ((widget.course.course?.isPriceVisible ?? true) &&
+                      // A free course says so where a paid one shows its
+                      // price.
+                      if (widget.course.course?.isFree ?? false) ...[
+                        10.horizontalSpace,
+                        const FreeCourseChip(large: true),
+                      ],
+                      // Hidden entirely for a free course, when the course
+                      // price is
+                      // not visible, or on an iPhone whose admin setting hides
+                      // paid content.
+                      if (!(widget.course.course?.isFree ?? false) &&
+                          (widget.course.course?.isPriceVisible ?? true) &&
                           !PaidContentPolicy.hidePaid) ...[
                         10.horizontalSpace,
                         Row(
@@ -180,7 +191,7 @@ class _DownloadedCourseDetailsState extends State<DownloadedCourseDetails>
               ),
               tabs: const [
                 Tab(text: 'تفاصيل'),
-                Tab(text: 'المحاضرات'),
+                Tab(text: 'الدروس'),
               ],
             ),
             Expanded(
@@ -282,11 +293,12 @@ class _DetailsTab extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: [
-            ChipWidget(
-              text: "${details.studentsCount ?? 0} طالب",
-              iconPath: AppAssets.iconUser,
-              iconColor: Theme.of(context).colorScheme.primary,
-            ),
+            if (!(course.isFree ?? false))
+              ChipWidget(
+                text: "${details.studentsCount ?? 0} طالب",
+                iconPath: AppAssets.iconUser,
+                iconColor: Theme.of(context).colorScheme.primary,
+              ),
             if (details.year?.name != null)
               ChipWidget(
                 text: details.year?.name ?? '',
@@ -300,30 +312,36 @@ class _DetailsTab extends StatelessWidget {
                 iconColor: Theme.of(context).colorScheme.primary,
               ),
             ChipWidget(
-              text: '${details.lecturesCount ?? 0} محاضرة',
+              text: '${details.lecturesCount ?? 0} درس',
               iconPath: AppAssets.iconBook,
               iconColor: AppColors.secondary,
             ),
-            ChipWidget(
-              text: (details.duration ?? 0).formatDurationAr(),
-              iconPath: AppAssets.iconTimer,
-              iconColor: Theme.of(context).colorScheme.primary,
-            ),
-            ChipWidget(
-              text: '${details.videosCount ?? 0} فيديو',
-              iconPath: AppAssets.iconVideo,
-              iconColor: AppColors.secondary,
-            ),
+            // The length is the videos' length: neither on Windows (no
+            // videos for students there).
+            if (LessonContentPolicy.videosAvailable) ...[
+              ChipWidget(
+                text: (details.duration ?? 0).formatDurationAr(),
+                iconPath: AppAssets.iconTimer,
+                iconColor: Theme.of(context).colorScheme.primary,
+              ),
+              ChipWidget(
+                text: '${details.videosCount ?? 0} فيديو',
+                iconPath: AppAssets.iconVideo,
+                iconColor: AppColors.secondary,
+              ),
+            ],
             ChipWidget(
               text: '${details.filesCount ?? 0} ملف',
               iconPath: AppAssets.iconFileText,
               iconColor: Theme.of(context).colorScheme.primary,
             ),
-            ChipWidget(
-              text: '${details.questionsCount ?? 0} سؤال أتمتة',
-              iconPath: AppAssets.iconQuiz,
-              iconColor: AppColors.secondary,
-            ),
+            if (LessonContentPolicy.quizzesAvailable)
+              ChipWidget(
+                text: '${details.questionsCount ?? 0} سؤال أتمتة',
+                iconPath: AppAssets.iconQuiz,
+                iconColor: AppColors.secondary,
+              ),
+            if (course.isFree ?? false) const FreeCourseChip(),
           ],
         ),
         const SizedBox(height: 12),
@@ -416,14 +434,11 @@ class _LecturesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 1,
-      childAspectRatio: 3,
-      mainAxisSpacing: 15.h,
-      crossAxisSpacing: 15.w,
-      padding: const EdgeInsets.all(16),
-      children: List.generate(lectures.length, (index) {
-        return InkWell(
+    return LectureGrid(
+      phoneAspectRatio: 3,
+      itemCount: lectures.length,
+      itemBuilder: (context, index) {
+        return AppPressable(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
             final lectureDetails = context
@@ -431,7 +446,7 @@ class _LecturesTab extends StatelessWidget {
                 .state
                 .lectureIdToLectureDetailsReferences[lectures[index].id!];
             if (lectureDetails == null) {
-              showMessage("لم تقم بتحميل هذه المحاضرة");
+              showMessage("لم تقم بتحميل هذا الدرس");
               return;
             }
             context.push(
@@ -442,10 +457,12 @@ class _LecturesTab extends StatelessWidget {
           child: LectureItem(
             index: index,
             lectureName: lectures[index].title!,
+            videosCount: lectures[index].videosCount,
+            videosDurationSeconds: lectures[index].videosDurationSeconds,
             trailing: LectureStudiedBadge(lectureId: lectures[index].id!),
           ),
         );
-      }),
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/platform/app_layout.dart';
 import '../../../../core/routes/router.dart';
 
 class TeachersGrid extends StatelessWidget {
@@ -16,12 +17,7 @@ class TeachersGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.builder(
       padding: EdgeInsets.symmetric(horizontal: paddingValue ?? 16),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 15,
-        crossAxisSpacing: 15,
-        childAspectRatio: (173 / 225).r,
-      ),
+      gridDelegate: teachersGridDelegate(context),
       itemCount: teachers.length,
       itemBuilder: (context, i) {
         final teacher = teachers[i];
@@ -40,4 +36,25 @@ class TeachersGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// The teachers grid's layout (also its loading skeleton). Phones: two
+/// columns of the phone card's shape. A wide desktop window: as many columns
+/// as fit cards of at least 200 px, each the phone card's height (two
+/// stretched columns made every card about 520 × 680 px there).
+SliverGridDelegate teachersGridDelegate(BuildContext context) {
+  if (AppLayout.isWide(context)) {
+    return const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 230,
+      mainAxisExtent: 250,
+      mainAxisSpacing: 15,
+      crossAxisSpacing: 15,
+    );
+  }
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 2,
+    mainAxisSpacing: 15,
+    crossAxisSpacing: 15,
+    childAspectRatio: (173 / 225).r,
+  );
 }

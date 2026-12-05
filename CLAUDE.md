@@ -27,12 +27,16 @@ Scale: ~334 Dart files, ~42.5k lines under `lib/`.
 - Git repo, remote `github.com/besher0/flutter`, working branch **`fix/video-security-integration`**
   (plus `main`), version `2.1.0+6`. Releases are distributed outside Google Play too
   (`RELEASING_OUTSIDE_PLAY.md`).
-- Toolchain (2026-11-03): **Flutter 3.47.9 / Dart 3.13.7**, Gradle wrapper **8.14.3**, Android Gradle
-  Plugin **8.11.1** (Flutter 3.47 refuses older Gradle/AGP). `pubspec.lock` needs this SDK (`meta 1.19`).
+- Toolchain (2026-12-04): **Flutter 3.50.1 / Dart 3.14.0**, Gradle wrapper **9.9.3**, Android Gradle
+  Plugin **9.3.1**, Kotlin **2.4.20**, `compileSdk 37`. `pubspec.lock` needs this SDK.
 - `flutter analyze`: keep errors at 0; don't mass-fix the pre-existing infos/warnings.
 - **Tests exist** under `test/` (`core/`, `app/`, `features/…`, `fixtures/device_proof_contract.json`):
   `/v2` routing + device header, revenue models/widgets, screen-capture policy, downloads expiry,
   resumable upload, subscriptions. Run `flutter test` (or a single file) before finishing.
+  `test/flutter_test_config.dart` loads Cairo (bundled in `assets/google_fonts/`) before every file:
+  since Flutter 3.50 a font that loads in the middle of a widget test fails it («An animation is
+  still running…»). It starts the test binding, whose HTTP mock answers 400: a test that needs real
+  local connections sets `HttpOverrides.global = null` in `setUpAll`.
 
 ## Stack
 
@@ -84,6 +88,9 @@ Top level also has: `lib/app/widgets/` (shared dialogs, players, text fields, ch
 `core/api/`:
 - `base_api.dart` — `BaseApi<T>`: pulls the bearer token from `GetIt.I<PrefsRepository>().token`, adds a
   `User-Agent`, exposes `client` (`GetIt.I<Dio>()`) and `options`.
+  ⚠️ The token goes in that request's `options` only, never into the shared Dio's defaults: it
+  used to stay there after sign-out (guest requests got 401 until a restart) and went with file
+  downloads to the CDN. Direct `GetIt.I<Dio>()` calls (file fetches) therefore carry no app token.
 - `client_config.dart` — `RequestConfig<T>{endpoint, response, queryParameters, data, timeouts}` and
   `ResponseValue<T>{fromJson | returnValueOnSuccess}` (exactly one must be non-null).
 - `methods/get.dart`, `methods/post.dart`, … — `GetClient<T>` / `PostClient<T>`, constructed with a
@@ -211,7 +218,7 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   is ~109 minutes, which let ExoPlayer hold ~130 MB in Java heap and could close the app (OOM).
 - Pinch zoom (Android and iOS) scales only the picture; better_player draws no controls inside the
   player (`BetterPlayerTheme.custom` + empty builder) and `_zoomable` draws the platform's controls
-  (`BetterPlayerMaterialControls` / `BetterPlayerCupertinoControls`) above it. A small reset button sits
+  (`CoursatyMaterialControls` — a copy of better_player's material controls in `app/widgets/player_controls/` whose play/pause and ±10 s buttons react only to the icon + 8 px — / `BetterPlayerCupertinoControls`) above it. A small reset button sits
   at the top right while zoomed (below the cupertino top bar on iOS). iOS zoom transforms a platform
   view (UiKitView) and has not been checked on an iPhone yet.
 - Crash reporting: Firebase Crashlytics (`services/crash_reporting.dart`, started in `main.dart` right
@@ -232,8 +239,9 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   `ChangeNotifier` over SharedPreferences, key per account; marks survive deleting a download). A
   lecture is studied when **all** its videos are: the full video list is remembered from the server's
   lecture details when the online lecture page loads (`rememberLectureVideos`, overwrite); a download's
-  snapshot only fills a gap (`overwrite: false`). UI in `study_progress/presentation/widgets/studied_toggle.dart`:
-  `VideoStudiedToggle` (cards + video page top bar), `LectureStudiedBadge` (lecture lists via
+  snapshot only fills a gap (`overwrite: false`). A video the teacher deleted (gone from the server list) is dropped from the
+  studied marks, so 5 of 5 stays studied; a new video makes the lecture unstudied. UI in `study_progress/presentation/widgets/studied_toggle.dart`:
+  `VideoStudiedToggle` (cards + the video page, on the video name's line under the player), `LectureStudiedBadge` (lecture lists via
   `LectureItem.trailing`), `LectureStudyProgress` (under lecture titles, «درست X من Y فيديو»). Not in
   `MyDownloadsState`. ⚠️ Never filter the saved `LectureDetailsModel` lists in place (copy them first).
 - iOS universal links: `ios/Runner/Runner.entitlements` (`applinks:coursay.duckdns.org`, linked via
@@ -245,7 +253,8 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   Telegram channel and Instagram page (`CoursatySocialLinks` in
   `core/common/constant/configuration/social_links.dart`), then the course's teacher group
   (`telegramUrl`, subscribers only, hidden on the iPhone with paid content).
-- **Windows desktop** (branch `feat/windows-desktop`, teachers first): one codebase. Ask
+- **Windows desktop** (branch `feat/windows-desktop`, teachers and students; plan and status in
+  `WINDOWS_STUDENT_PLAN.md`): one codebase. Ask
   `AppPlatform` (`core/platform/app_platform.dart`) before using a phone-only plugin — no Windows
   version: better_player, fluttertoast, firebase_messaging/crashlytics, no_screenshot,
   root_checker_plus, device_safety_info, get_thumbnail_video, cryptography_flutter. Startup skips
@@ -253,13 +262,74 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   libmpv bundled for Windows only) inside `MyVideoWidgetBetterPlayer`; never add
   `media_kit_libs_android_*`/`_ios_*` (would bundle libmpv into the phone apps, which play with
   better_player). Layout: ScreenUtil is 1:1 on
-  desktop and measures the centred 1280-px frame (`coursaty_app.dart`), so `.w/.h/.sp` are plain
+  desktop and measures the centred frame (≤1920 px) (`coursaty_app.dart`), so `.w/.h/.sp` are plain
   pixels and `1.sw` is the frame width; use `AppLayout.isWide`, `AdaptiveCardRow`, `DesktopFormWidth`,
   `AppLayout.courseCardWidth` for desktop-aware sizes. ⚠️ Mouse drag is **not** on app-wide: it made scrolling pages swallow clicks on the
   desktop video controls; wrap a horizontal list in `HorizontalMouseDrag` instead. Plain-file/URL
   players (upload preview, ad preview) use `SimpleDesktopVideo` on desktop. ⚠️ HTTPS on Windows needs the bundled Mozilla
   roots (`DesktopTls`, loaded in `main` and passed to the proxy isolate): a new isolate that makes
   HTTPS requests must call `DesktopTls.trustInThisIsolate`. Build: `flutter build windows`.
+  Desktop look: the app fills the window up to 1920 px (`AppLayout.maxContentWidth`; wider monitors
+  get a tinted backdrop). Both roles get a desktop shell (`features/home/presentation/widgets/desktop_shell.dart`).
+  Teachers:
+  a sidebar with the logo, the account card (photo, name, phone, edit), the sections (home, courses,
+  notifications, revenue, withdrawals, universities — `TeacherSection`, shown beside it, no «ملفي» tab)
+  and the profile's actions (password, contact, theme, logout). Every other page keeps the sidebar too
+  (`DesktopSidebarFrame`, applied in `GRouter._builderPage` and `context.pushPage`, either role); a click
+  there goes home on that section (`TeacherShellNavigation` / `StudentShellNavigation`). Students and
+  guests: `StudentDesktopShell` (sections = the phone tabs in the same order + notifications,
+  `StudentSection`; the drawer's items — code, university, year, password, contact, about — in the
+  sidebar; the home gets a `DesktopPageHeader` with search and refresh). Pages shown inside the shell
+  get no back arrow and a large start-aligned title (`EmbeddedInDesktopShell`, read by `TitleAppBar`).
+  **No videos for students/guests on Windows** (`LessonContentPolicy.videosAvailable`): lessons use
+  `lectures/:id/desktop-details` (falls back to `details` minus videos on a 404 from an older server),
+  no video tab / counts / durations / studied marks. Sign-up (student; teacher by a 5 s hold) and
+  guest mode work on Windows; the device id there is `windows_<MachineGuid hash>` (one PC slot per
+  student beside the phone). `WindowsContentGuard` hides non-teacher sessions from screenshots and
+  blanks the app on an extra display. Forms
+  are a card on a tinted page (`DesktopFormWidth`, 820 px), `AdaptiveCardRow` stretches cards to fill
+  each row (min 300 px; `AdaptiveCardList` / `AdaptiveCardGrid` turn the phone's vertical course lists
+  into grids, `LectureGrid` the lessons), and login/sign-up have a brand panel (`DesktopAuthLayout`). Adding/editing a video or
+  a PDF file also takes drag and drop (`FileDropZone` in `app/widgets/file_drop_zone.dart`, package
+  `desktop_drop`, used by `CustomChooseFileButton` on desktop): one file of the page's kind only, the
+  picker button stays, a running upload locks it, and it listens only while its route is current.
+  ⚠️ Run as administrator, Windows blocks OLE drag and drop from the (normal-user) explorer: the
+  runner (`windows/runner/flutter_window.cpp`, `EnableElevatedFileDrop`) then revokes the view's OLE
+  target, accepts `WM_DROPFILES` through the message filter and forwards drops on the `desktop_drop`
+  channel ("entered" + "performOperation"). No hover highlight in that mode.
+- ⚠️ **Windows data folder**: `%APPDATA%\Coursaty` (session, downloads, notes and the key that
+  decrypts them). `path_provider` builds it from `windows/runner/Runner.rc`: no `CompanyName` and
+  `ProductName "Coursaty"`. Never add a company or change the product name there: the folder moves,
+  users are signed out and their downloads stop opening. The visible name is `FileDescription`.
+- **Tablets** (the phone app on a screen whose shortest side is ≥ 600 dp, `AppLayout.isTablet`):
+  drawn 1:1 like the desktop (`AppLayout.designSizeFor`; the 375 design stretched to a tablet was
+  about twice too large) with the wide layouts, but the phone's shell (bottom bar, drawer, app bars).
+  Use `AppLayout.isLargeScreen` (desktop or tablet) for sizes, `AppLayout.isWide(context)` for
+  columns/grids, `AppLayout.hasSidebar(context)` for the desktop shell only, and
+  `AppLayout.pick(phone:, tablet:, desktop:)` for a size per kind of screen (`HomeSizes` holds the
+  student home's). `AppPlatform.isDesktop` is for plugins and the mouse, not for layout. Forms get the
+  `DesktopFormWidth` card on tablets too, sign-in/sign-up are centred (`DesktopAuthLayout`), text lists
+  keep a readable width (`ReadableWidth`). To look at it without a tablet: `AppLayout.debugTablet`
+  (tests) with the app in a box of the tablet's size.
+- Teacher video upload: **one at a time** (the bloc holds one file). The page that starts it sets
+  `CourseContentManagementBloc.uploadOrigin` (`VideoUploadOrigin`: lesson, course, edited video);
+  `VideoUploadBanner` (teacher home, course page, lesson pages) opens that page. ⚠️ Another video's
+  add/edit page must not touch a running upload (`hasActiveVideoUpload`): resetting the chosen file
+  there cancelled it, and saving there would attach the uploading file to the wrong video; it shows
+  `OtherVideoUploadNotice` instead and reacts to save results only once it saved (`_mine`).
+- Empty course/lesson tabs: `EmptyContentState` (`app/widgets/empty_content_state.dart`, inline SVG
+  drawings coloured from the theme). A free course shows `FreeCourseChip(large: true)` where a paid one
+  shows its price. The payment page's Telegram video: the backend's `paymentVideoUrl` (system
+  setting) when set, else `CoursatySocialLinks.paymentVideo`.
+- Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
+  university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
+  form's validators are not enough: a list still loading or failed shows no field, and students
+  reached the review page without a university.
+- Light/dark theme for both roles (`AppBloc.isThemeLight`, saved per device): students switch in the
+  drawer, teachers on «ملفي» (phone, `_ThemeSwitchTile` in `teacher_profile.dart`) or the desktop
+  sidebar. Use theme colours (`colorScheme.surface/onSurface/outline/primary`), not `AppColors`
+  light-only ones (`primaryLightTrack`, `greyLight`, `textLight`…), for backgrounds, borders and text.
+  The dark scheme sets `secondary` to Coursaty's amber (Material's default was a bright cyan).
 - Besides the unit tests, the practical way to validate a change against the real backend is the same
   one used in the admin project: have the user log in and save the token, then drive the app's real
   data sources from a throwaway `test/zz_tmp_*.dart` (Dio + token in headers) and delete it afterwards.

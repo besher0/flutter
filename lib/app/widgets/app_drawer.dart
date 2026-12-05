@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/app/widgets/app_version_text.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/chip_widget.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/you_are_guest_dialog.dart';
@@ -531,15 +532,8 @@ class _AppDrawerState extends State<AppDrawer> {
                                 ),
                                 15.verticalSpace,
                               ],
-                              Text(
-                                'Version 2.2.3',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  color: AppColors.greyDark,
-                                  height: 1.4,
-                                ),
-                              ),
+                              // The installed version (was a fixed text).
+                              const AppVersionText(),
                               const SizedBox(height: 8),
                             ],
                           ),

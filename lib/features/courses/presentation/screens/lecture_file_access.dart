@@ -8,7 +8,9 @@ bool isLectureFileLocked({
   required Iterable<String> activeCourseIds,
 }) {
   final isFree = isCourseFree || file.isFree == true;
-  return file.fileUrl == null ||
+  // The server's `locked` decides; a missing link is not "locked" any more
+  // (protected files never carry one, see FileElement.accessMode).
+  return file.id == null ||
       file.locked == true ||
       (!isFree && !activeCourseIds.contains(courseId));
 }
@@ -35,5 +37,5 @@ bool canOpenLectureFileAsGuest({
   required bool isGuest,
 }) {
   final isFree = isCourseFree || file.isFree == true;
-  return isGuest && isFree && file.locked != true && file.fileUrl != null;
+  return isGuest && isFree && file.locked != true && file.id != null;
 }

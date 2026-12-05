@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -23,10 +23,18 @@ class ChipWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Dark theme: a soft tint and light text instead of a white chip.
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = dark
+        ? scheme.onSurface.withValues(alpha: 0.85)
+        : AppColors.primaryDarkActive;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.chipBackground,
+        color: dark
+            ? scheme.onSurface.withValues(alpha: 0.08)
+            : AppColors.chipBackground,
         borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
@@ -36,13 +44,13 @@ class ChipWidget extends StatelessWidget {
             InlineLoader(
               size: 12.5,
               strokeWidth: 1.5,
-              color: iconColor ?? AppColors.primaryDarkActive,
+              color: iconColor ?? foreground,
             )
           else
             SvgPicture.asset(
               iconPath,
               height: 12.5,
-              color: iconColor ?? AppColors.primaryDarkActive,
+              color: iconColor ?? foreground,
             ),
           if (text != null) ...{
             const SizedBox(width: 5),
@@ -54,7 +62,7 @@ class ChipWidget extends StatelessWidget {
                 style: GoogleFonts.cairo(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDarkActive,
+                  color: foreground,
                   height: 1.4,
                 ),
               ),

@@ -83,6 +83,15 @@ class LectureDetailsModel {
 }
 
 class FileElement {
+  /// Downloads, progress and the saved copy are keyed by the file's id, never
+  /// its link: once files are protected the server sends no link at all.
+  static String downloadKeyFor(String id) => 'file:$id';
+
+  String get downloadKey => downloadKeyFor(id ?? fileUrl ?? '');
+
+  /// "session": read through an access session (the server sent no link);
+  /// "direct": the stored link (before the protection is switched on).
+  final String? accessMode;
   final String? id;
   final String? lectureId;
   final String? fileName;
@@ -103,6 +112,7 @@ class FileElement {
     this.locked,
     this.sortOrder,
     this.size,
+    this.accessMode,
   });
 
   FileElement copyWith({
@@ -125,6 +135,7 @@ class FileElement {
     locked: locked ?? this.locked,
     size: size ?? this.size,
     sortOrder: sortOrder ?? this.sortOrder,
+    accessMode: accessMode,
   );
 
   factory FileElement.fromJson(Map<String, dynamic> json) => FileElement(
@@ -137,6 +148,7 @@ class FileElement {
     locked: json["locked"],
     size: json["size"],
     sortOrder: json["sortOrder"],
+    accessMode: json["accessMode"],
   );
 
   Map<String, dynamic> toJson() => {
@@ -149,6 +161,7 @@ class FileElement {
     "size": size,
     "locked": locked,
     "sortOrder": sortOrder,
+    "accessMode": accessMode,
   };
 }
 

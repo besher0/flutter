@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tint of the notification icon and app name in the notification
+         header (Coursaty teal). -->
+    <color name="notification_color">#1F6366</color>
+</resources>

@@ -67,3 +67,6 @@ class SyncDownloadsOwner extends MyDownloadsEvent {
 
   SyncDownloadsOwner(this.userId);
 }
+
+/// Re-keys old lecture file downloads by file id and encrypts plain ones.
+class MigrateLectureFileDownloads extends MyDownloadsEvent {}

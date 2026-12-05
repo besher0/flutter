@@ -92,13 +92,19 @@ class LoggerInterceptor extends Interceptor with HandlingExceptionRequest {
           '***|| ${statusType.name.toUpperCase()} Response into -> $requestRoute ||***',
         );
       }
+      // A file's bytes (a PDF opened in the reader) only by size: printed
+      // as numbers, 3 MB took seconds and held the reader on its loader.
+      final data = response.data;
+      final shown = data is List<int>
+          ? '<${data.length} bytes>'
+          : _redact(data).toString();
       prettyPrinterWtf(
         "***|| INFO Response Request $requestRoute ||***"
         "\n Status code: ${response.statusCode}"
         "\n Status message: ${response.statusMessage}"
-        "\n Data: ${_redact(response.data)}"
+        "\n Data: $shown",
       );
-      log(_redact(response.data).toString());
+      log(shown);
     }
     handler.next(response);
   }

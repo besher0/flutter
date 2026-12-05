@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/app/widgets/interaction/app_pressable.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/widgets/chip_widget.dart';
+import 'free_course_badge.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 
@@ -17,7 +19,12 @@ class CourseCard extends StatelessWidget {
     this.onTap,
     this.footer,
     this.height,
+    this.makeScaleEffectLight = false,
+    this.isFree = false,
   });
+
+  /// Shows the «مجاني» chip last among the chips.
+  final bool isFree;
 
   final double? height;
   final String title;
@@ -25,12 +32,13 @@ class CourseCard extends StatelessWidget {
   final List<CourseChipData> chips;
   final VoidCallback? onTap;
   final Widget? footer;
+  final bool makeScaleEffectLight;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       borderRadius: BorderRadius.circular(10),
-
+      makeScaleEffectLight: makeScaleEffectLight,
       onTap: onTap,
       child: Container(
         width: AppLayout.courseCardWidth,
@@ -39,7 +47,10 @@ class CourseCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.primaryLightTrack, width: 0.85),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline,
+            width: 0.85,
+          ),
           boxShadow: [AppColors.cardShadow],
         ),
         child: Column(
@@ -74,21 +85,23 @@ class CourseCard extends StatelessWidget {
               ),
               textAlign: TextAlign.end,
             ),
-            if (chips.isNotEmpty) ...[
+            if (chips.isNotEmpty || isFree) ...[
               const SizedBox(height: 10),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                // Room for the free chip's glow.
+                clipBehavior: Clip.none,
                 child: Row(
                   spacing: 10,
-                  children: chips
-                      .map(
-                        (c) => ChipWidget(
-                          text: c.text,
-                          iconPath: c.iconPath,
-                          iconColor: c.iconColor,
-                        ),
-                      )
-                      .toList(),
+                  children: [
+                    for (final c in chips)
+                      ChipWidget(
+                        text: c.text,
+                        iconPath: c.iconPath,
+                        iconColor: c.iconColor,
+                      ),
+                    if (isFree) const FreeCourseChip(),
+                  ],
                 ),
               ),
             ],

@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
@@ -13,10 +14,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/common/constant/design/app_assets.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../courses/presentation/bloc/courses_bloc.dart';
 import '../../../../courses/presentation/widgets/course_card.dart';
 import '../../../../norifications/presentation/widgets/notification_tile.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/home_skeletons.dart';
+import 'widgets/teacher_home_desktop.dart';
 
 class TeacherHomePage extends StatefulWidget {
   const TeacherHomePage({super.key, required this.goToCourses});
@@ -40,9 +43,15 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
           final hasSummary = state.teacherSummaryResponseModel != null;
           if (state.getTeacherSummary.isInit ||
               (state.getTeacherSummary.isLoading && !hasSummary)) {
-            return TeacherHomeSkeleton(
-              showEarnings: !PaidContentPolicy.hidePaid,
-            );
+            // Desktop: the bones of the desktop home (stats in a row,
+            // shortcuts, a row of courses), so nothing moves when it loads.
+            return AppLayout.hasSidebar(context)
+                ? TeacherHomeDesktopSkeleton(
+                    showEarnings: !PaidContentPolicy.hidePaid,
+                  )
+                : TeacherHomeSkeleton(
+                    showEarnings: !PaidContentPolicy.hidePaid,
+                  );
           }
           if (state.getTeacherSummary.isFailed) {
             return TryAgainWidget(
@@ -52,12 +61,15 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             );
           }
           return RefreshIndicator(
-            onRefresh: () async {
-              _getHomeData();
-            },
+            onRefresh: () => refreshTeacherHome(context),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              // Desktop: lined up with the page header above.
+              padding: AppLayout.hasSidebar(context)
+                  ? const EdgeInsets.fromLTRB(20, 10, 20, 24)
+                  : const EdgeInsets.all(16),
               children: [
+                // A video upload in progress: back to its page.
+                const VideoUploadBanner(margin: EdgeInsets.only(bottom: 12)),
                 if (!PaidContentPolicy.hidePaid) ...[
                   RevenueHeroCard(
                     monthName: state.teacherSummaryResponseModel!.monthNumber
@@ -68,6 +80,12 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   const SizedBox(height: 12),
                 ],
                 _metrics(state),
+                if (AppLayout.hasSidebar(context)) ...[
+                  const SizedBox(height: 20),
+                  const TeacherQuickActions(),
+                  const SizedBox(height: 22),
+                  TeacherCoursesPreview(onSeeAll: widget.goToCourses),
+                ],
                 if (!(state
                         .teacherSummaryResponseModel
                         ?.courses
@@ -91,13 +109,15 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                           state.teacherSummaryResponseModel!.courses![i];
                       return CourseCard(
                         title: item.name ?? '',
+                        isFree: item.isFree ?? false,
                         imageUrl: item.imageUrl ?? '',
                         chips: [
-                          CourseChipData(
-                            '+${item.studentsCount ?? 0} طالب',
-                            AppAssets.iconUser,
-                            iconColor: Theme.of(context).colorScheme.primary,
-                          ),
+                          if (!(item.isFree ?? false))
+                            CourseChipData(
+                              '+${item.studentsCount ?? 0} طالب',
+                              AppAssets.iconUser,
+                              iconColor: Theme.of(context).colorScheme.primary,
+                            ),
                           if (item.year?.name != null)
                             CourseChipData(
                               item.year!.name!,
@@ -182,21 +202,25 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     final summary = state.teacherSummaryResponseModel!;
     final cards = [
       SmallMetricCard(
-        value: "⭐${(summary.averageCourseRating ?? 0).toStringAsFixed(2)}",
+        value: (summary.averageCourseRating ?? 0).toStringAsFixed(2),
         label: 'معدل تقييم الكورسات',
+        icon: Icons.star_rounded,
         amber: true,
       ),
       SmallMetricCard(
         value: '${summary.coursesCount ?? 0}',
         label: 'عدد الكورسات الإجمالي',
+        icon: Icons.video_library_rounded,
       ),
       SmallMetricCard(
         value: '${summary.likesCount ?? 0}',
         label: 'عدد اللايكات الإجمالي',
+        icon: Icons.favorite_rounded,
       ),
       SmallMetricCard(
         value: '${summary.studentsCount ?? 0}',
         label: 'عدد الطلاب الإجمالي',
+        icon: Icons.groups_rounded,
         amber: true,
       ),
     ];
@@ -204,14 +228,35 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       spacing: 10,
       children: [for (final card in items) Expanded(child: card)],
     );
-    if (AppLayout.isWide(context)) return row(cards);
-    return Column(
+    Widget twoByTwo() => Column(
       spacing: 10,
       children: [row(cards.sublist(0, 2)), row(cards.sublist(2))],
+    );
+    if (!AppLayout.hasSidebar(context)) return twoByTwo();
+    // Desktop: one row of four when the labels fit, two rows otherwise.
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth >= 860 ? row(cards) : twoByTwo(),
     );
   }
 
   void _getHomeData() {
     BlocProvider.of<HomeBloc>(context).add(GetTeacherSummaryEvent());
   }
+}
+
+/// Reloads the teacher's home (summary and active courses) and completes when
+/// the summary has arrived, so the pull-to-refresh spinner (and the desktop
+/// refresh button) stay until the new figures are on screen.
+Future<void> refreshTeacherHome(BuildContext context) async {
+  final home = context.read<HomeBloc>();
+  final done = home.stream
+      .where((state) => !state.getTeacherSummary.isLoading)
+      .first
+      .timeout(const Duration(seconds: 30), onTimeout: () => home.state);
+  home.add(GetTeacherSummaryEvent());
+  context.read<CoursesBloc>().add(
+    GetTeacherCourses(getActive: true, reset: true),
+  );
+  await done;
 }

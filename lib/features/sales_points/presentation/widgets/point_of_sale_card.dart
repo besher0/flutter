@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/chip_widget.dart';
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +29,8 @@ class PointOfSaleCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 1.sw - 40,
+        // A big screen: a card's width, not the whole window's.
+        width: AppLayout.listCardWidth(1.sw - 40),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,

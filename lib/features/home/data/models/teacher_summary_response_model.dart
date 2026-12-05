@@ -122,6 +122,9 @@ class Course {
   final int? studentsCount;
   final String? telegramUrl;
 
+  /// Free course: no student count, the «مجاني» chip instead.
+  final bool? isFree;
+
   Course({
     this.id,
     this.name,
@@ -131,6 +134,7 @@ class Course {
     this.year,
     this.studentsCount,
     this.telegramUrl,
+    this.isFree,
   });
 
   Course copyWith({
@@ -151,6 +155,7 @@ class Course {
     year: year ?? this.year,
     studentsCount: studentsCount ?? this.studentsCount,
     telegramUrl: telegramUrl ?? this.telegramUrl,
+    isFree: isFree,
   );
 
   factory Course.fromJson(Map<String, dynamic> json) => Course(
@@ -162,6 +167,7 @@ class Course {
     year: json["year"] == null ? null : Season.fromJson(json["year"]),
     studentsCount: json["studentsCount"],
     telegramUrl: json["telegramUrl"] as String?,
+    isFree: json["isFree"] is bool ? json["isFree"] as bool : null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -173,6 +179,7 @@ class Course {
     "year": year?.toJson(),
     "studentsCount": studentsCount,
     "telegramUrl": telegramUrl,
+    "isFree": isFree,
   };
 }
 

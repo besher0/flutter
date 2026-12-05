@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/app_update_gate.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
@@ -64,7 +65,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _navigateToOnboarding() {
     if (!mounted) return;
-    final onboardingSeen = prefs.onBoardingSeen ?? false;
+    // Desktop: no phone intro slides; the login page there offers sign-up
+    // and guest browsing itself.
+    final onboardingSeen =
+        AppPlatform.isDesktop || (prefs.onBoardingSeen ?? false);
     context.go(
       onboardingSeen
           ? GRouter.config.applicationRoutes.login
@@ -145,9 +149,11 @@ class _SplashScreenState extends State<SplashScreen> {
     return Image.asset(
       isThemeLight ? AppAssets.logo : AppAssets.logoDark,
       scale: 2,
-      // The logo file is very large: the phone's width limits it, a desktop
-      // window does not (it filled the window and overflowed).
-      width: AppPlatform.isDesktop ? 360 : null,
+      // 1280 px at scale 2: the phone's width limits it, a desktop window
+      // does not (it filled the window and overflowed). ⚠️ Keep the file at
+      // about this size: the old 5906 px one cost ~140 MB and a long decode
+      // at every start (it could freeze the Windows app).
+      width: AppLayout.isLargeScreen ? 360 : null,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => Container(
         width: 0.8.sw,
@@ -168,7 +174,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void _handleAppStartUp() {
     final token = prefs.token;
     final isGuest = prefs.isGuest;
-    final isStudent = prefs.isStudent ?? true;
+    final isStudent = prefs.isStudent;
     if (token == null) {
       if (isGuest) {
         _navigateToHome();

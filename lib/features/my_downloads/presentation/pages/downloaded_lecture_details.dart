@@ -1,3 +1,6 @@
+import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'dart:io';
 
 import 'package:coursaty_student_and_teacher/core/common/helper/helper_functions.dart';
@@ -43,7 +46,15 @@ class DownloadedLectureDetails extends StatefulWidget {
 
 class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this , initialIndex: 1);
+  /// Windows students: the files only (no videos, no quizzes, no tabs).
+  final bool _withVideos = LessonContentPolicy.videosAvailable;
+  final bool _withQuizzes = LessonContentPolicy.quizzesAvailable;
+  late final int _tabCount = 1 + (_withVideos ? 1 : 0) + (_withQuizzes ? 1 : 0);
+  late final TabController _tabs = TabController(
+    length: _tabCount,
+    vsync: this,
+    initialIndex: _withVideos ? 1 : 0,
+  );
   ScreenCaptureLease? _captureLease;
 
   @override
@@ -53,7 +64,7 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
     // A download's copy of the lecture only fills in when the lecture was
     // never opened online (older downloads may list fewer videos).
     final lecture = widget.lectureDetailsModel;
-    if (lecture.lecture?.id != null) {
+    if (_withVideos && lecture.lecture?.id != null) {
       StudyProgressStore.instance.rememberLectureVideos(lecture.lecture!.id!, [
         for (final video in lecture.videos ?? const <Video>[]) ?video.id,
       ], overwrite: false);
@@ -72,7 +83,7 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: TitleAppBar(title: "تفاصيل المحاضرة"),
+        appBar: TitleAppBar(title: "تفاصيل الدرس"),
         body: SafeArea(
           child: NestedScrollView(
             headerSliverBuilder: (context, innerBoxIsScrolled) {
@@ -106,10 +117,11 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                                     ).colorScheme.primary,
                                   ),
                                 ),
-                                LectureStudyProgress(
-                                  lectureId:
-                                      widget.lectureDetailsModel.lecture!.id!,
-                                ),
+                                if (_withVideos)
+                                  LectureStudyProgress(
+                                    lectureId:
+                                        widget.lectureDetailsModel.lecture!.id!,
+                                  ),
                                 if (widget
                                         .lectureDetailsModel
                                         .lecture
@@ -119,7 +131,7 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                                   Row(
                                     children: [
                                       Text(
-                                        'عن المحاضرة',
+                                        'عن الدرس',
                                         style: GoogleFonts.cairo(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
@@ -155,28 +167,32 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                   ),
                 ),
 
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: TabBarDelegate(
-                    TabBar(
-                      onTap: (_) => tabTapHaptic(context, controller: _tabs),
-                      controller: _tabs,
-                      labelColor: AppColors.secondary,
-                      unselectedLabelColor: AppColors.greyNormal,
-                      indicatorColor: AppColors.secondary,
-                      dividerColor: AppColors.secondary.withValues(alpha: 0.1),
-                      labelStyle: GoogleFonts.cairo(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                // A single section (files only) needs no tab bar.
+                if (_tabCount > 1)
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: TabBarDelegate(
+                      TabBar(
+                        onTap: (_) => tabTapHaptic(context, controller: _tabs),
+                        controller: _tabs,
+                        labelColor: AppColors.secondary,
+                        unselectedLabelColor: AppColors.greyNormal,
+                        indicatorColor: AppColors.secondary,
+                        dividerColor: AppColors.secondary.withValues(
+                          alpha: 0.1,
+                        ),
+                        labelStyle: GoogleFonts.cairo(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        tabs: [
+                          const Tab(text: 'ملفات'),
+                          if (_withVideos) const Tab(text: 'فيديوهات'),
+                          if (_withQuizzes) const Tab(text: 'أتمتات'),
+                        ],
                       ),
-                      tabs: const [
-                        Tab(text: 'ملفات'),
-                        Tab(text: 'فيديوهات'),
-                        Tab(text: 'أتمتات'),
-                      ],
                     ),
                   ),
-                ),
               ];
             },
             body: FutureBuilder(
@@ -190,10 +206,10 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                 if (snapShot.connectionState != ConnectionState.done) {
                   return TabBarView(
                     controller: _tabs,
-                    children: const [
-                      ContentListSkeleton(),
-                      ContentListSkeleton(),
-                      McqTabSkeleton(),
+                    children: [
+                      const ContentGridSkeleton(),
+                      if (_withVideos) const ContentGridSkeleton(),
+                      if (_withQuizzes) const McqTabSkeleton(),
                     ],
                   );
                 }
@@ -203,16 +219,18 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
                   controller: _tabs,
                   children: [
                     _FilesTab(courseId: widget.courseId, files: files),
-                    _VideosTab(
-                      courseId: widget.courseId,
-                      videos: videos,
-                      lectureDetailsModel: widget.lectureDetailsModel,
-                    ),
-                    _McqTab(
-                      courseId: widget.courseId,
-                      questions: widget.lectureDetailsModel.questions ?? [],
-                      lectureDetailsModel: widget.lectureDetailsModel,
-                    ),
+                    if (_withVideos)
+                      _VideosTab(
+                        courseId: widget.courseId,
+                        videos: videos,
+                        lectureDetailsModel: widget.lectureDetailsModel,
+                      ),
+                    if (_withQuizzes)
+                      _McqTab(
+                        courseId: widget.courseId,
+                        questions: widget.lectureDetailsModel.questions ?? [],
+                        lectureDetailsModel: widget.lectureDetailsModel,
+                      ),
                   ],
                 );
               },
@@ -235,7 +253,7 @@ class _DownloadedLectureDetailsState extends State<DownloadedLectureDetails>
           .read<MyDownloadsBloc>()
           .state
           .urlToFileReferences;
-      files.removeWhere((item) => savedUrls[item.fileUrl!] == null);
+      files.removeWhere((item) => savedUrls[item.downloadKey] == null);
       videos.removeWhere((item) => savedUrls[item.id!] == null);
       return {'files': files, 'videos': videos};
     }
@@ -256,19 +274,16 @@ class _FilesTab extends StatelessWidget {
         List<FileElement> downloaded = List.of(files);
         final existUrls = state.urlToFileReferences;
         downloaded.removeWhere((item) {
-          final url = item.fileUrl!;
-          final path = existUrls[url];
+          final path = existUrls[item.downloadKey];
           return path == null ||
               path.startsWith('secure-hls://') ||
               !File(path).existsSync();
         });
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
+        return AdaptiveContentList(
           itemCount: downloaded.length,
           physics: NeverScrollableScrollPhysics(),
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            final url = downloaded[i].fileUrl!;
+            final url = downloaded[i].downloadKey;
             final filePath = existUrls[url];
             return ContentItem(
               isExist: true,
@@ -327,6 +342,7 @@ class _VideosTab extends StatelessWidget {
               isExist: true,
               fileUrl: url,
               isVideo: true,
+              durationSeconds: downloaded[i].durationSeconds,
               onTap: () {
                 context.pushPage(
                   VideoDetailsScreen(
@@ -383,29 +399,32 @@ class _McqTab extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           15.verticalSpace,
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 13),
-            ),
-            onPressed: () {
-              context.pushPage(
-                McqQuestionsScreen(
-                  questions: questions,
-                  courseId: courseId,
-                  fromNetwork: false,
-                  lectureDetailsModelFromDownload: lectureDetailsModel,
+          AppPressScale(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              );
-            },
-            child: Text(
-              'بدء الأتمتة',
-              style: GoogleFonts.cairo(
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              onPressed: () {
+                AppHaptics.lightTap();
+                context.pushPage(
+                  McqQuestionsScreen(
+                    questions: questions,
+                    courseId: courseId,
+                    fromNetwork: false,
+                    lectureDetailsModelFromDownload: lectureDetailsModel,
+                  ),
+                );
+              },
+              child: Text(
+                'بدء الأتمتة',
+                style: GoogleFonts.cairo(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),

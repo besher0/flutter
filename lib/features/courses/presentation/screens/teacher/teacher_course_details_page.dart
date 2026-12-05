@@ -1,3 +1,7 @@
+import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/widgets/video_upload_banner.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
+import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'dart:developer';
 import 'package:coursaty_student_and_teacher/app/widgets/revenue_widgets.dart';
@@ -60,12 +64,23 @@ class _TeacherCourseDetailsPageState extends State<TeacherCourseDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: TitleAppBar(title: "تفاصيل الكورس"),
+      appBar: TitleAppBar(
+        title: "تفاصيل الكورس",
+        onCopyLinkTap: () =>
+            ContentLinks.copy(ContentLinks.course(widget.courseId)),
+      ),
       body: SafeArea(
         child: DefaultTabController(
           length: PaidContentPolicy.hidePaid ? 2 : 3,
+          // Opens on the lessons (what a teacher comes for); the details
+          // form is one tab away.
+          initialIndex: 1,
           child: Column(
             children: [
+              // A video upload in progress (any lesson): back to its page.
+              const VideoUploadBanner(
+                margin: EdgeInsets.fromLTRB(16, 10, 16, 4),
+              ),
               _CourseTabs(),
               BlocBuilder<CoursesBloc, CoursesState>(
                 buildWhen: (p, c) =>
@@ -97,9 +112,12 @@ class _TeacherCourseDetailsPageState extends State<TeacherCourseDetailsPage> {
                   return Expanded(
                     child: TabBarView(
                       children: [
-                        CourseDetailsSection(
-                          courseDetailsModel:
-                              state.teacherCourseDetailsResponseModel!,
+                        // Desktop: the form in a readable card.
+                        DesktopFormWidth(
+                          child: CourseDetailsSection(
+                            courseDetailsModel:
+                                state.teacherCourseDetailsResponseModel!,
+                          ),
                         ),
                         _LecturesTab(
                           onFailed: () {
@@ -145,7 +163,7 @@ class _CourseTabs extends StatelessWidget {
       ),
       tabs: [
         const Tab(text: 'تفاصيل'),
-        const Tab(text: 'المحاضرات'),
+        const Tab(text: 'الدروس'),
         if (!PaidContentPolicy.hidePaid) const Tab(text: 'ايرادات'),
       ],
     );
@@ -207,7 +225,15 @@ class _LecturesTab extends StatelessWidget {
                       children: [
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final columns = 1;
+                            // Desktop: a grid of lessons (cards of at
+                            // least 340 px); the phone keeps one column.
+                            final columns = AppLayout.isWide(context)
+                                ? AdaptiveCardRow.desktopColumns(
+                                    constraints.maxWidth,
+                                    340,
+                                    10,
+                                  )
+                                : 1;
                             const spacing = 10.0;
                             final width =
                                 (constraints.maxWidth -
@@ -228,13 +254,15 @@ class _LecturesTab extends StatelessWidget {
                                       .lectures![i];
                                   return SizedBox(
                                     width: width,
-                                    height: 100,
+                                    height: AppLayout.isWide(context)
+                                        ? 92
+                                        : 100,
                                     child: _LectureTile(
                                       index: i,
                                       lecture: lecture,
                                       courseId: courseId,
                                       onTap: () => context.push(
-                                        "${GRouter.config.applicationRoutes.lectureDetailsForTeacher}/${lecture.id}/${lecture.title}/$courseId",
+                                        "${GRouter.config.applicationRoutes.lectureDetailsForTeacher}/${lecture.id}/${Uri.encodeComponent(lecture.title ?? '')}/$courseId",
                                       ),
                                     ),
                                   );
@@ -289,12 +317,14 @@ class _LectureTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: LectureItem(
         index: index,
         lectureName: lecture.title!,
+        videosCount: lecture.videosCount,
+        videosDurationSeconds: lecture.videosDurationSeconds,
         // onDelete: () {
         //   BlocProvider.of<CourseContentManagementBloc>(context).add(
         //     DeleteLectureEvent(

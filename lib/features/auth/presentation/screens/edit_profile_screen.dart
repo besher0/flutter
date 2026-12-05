@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
@@ -16,6 +17,7 @@ import '../../../../app/widgets/coursaty_dropdown.dart';
 import '../../../../app/widgets/coursaty_text_field.dart';
 import '../../../../app/widgets/custom_choose_file_button.dart';
 import '../../../../core/common/constant/design/app_assets.dart';
+import '../../../../core/common/helper/show_message.dart';
 import '../bloc/auth_bloc.dart';
 import 'package:coursaty_student_and_teacher/core/utils/ascii_digits_formatter.dart';
 
@@ -42,6 +44,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final ValueNotifier<XFile?> chooseFile = ValueNotifier(null);
 
+  /// Whether the save in progress changes the profile picture (its message).
+  bool _savingImage = false;
+
   String? gender = 'MALE';
   final PrefsRepository prefsRepository = GetIt.I<PrefsRepository>();
 
@@ -63,10 +68,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    List<String> names = prefsRepository.name?.split(' ') ?? [];
-    if (names.isNotEmpty) {
-      nameController.text = names[0];
-      lastNameController.text = names.length > 1 ? names[1] : '';
+    // Any run of spaces separates the words (a double space left the last
+    // name empty); the last name is everything after the first word.
+    final names = splitFullName(prefsRepository.name);
+    if (names.first.isNotEmpty) {
+      nameController.text = names.first;
+      lastNameController.text = names.last;
       phoneController.text = prefsRepository.phone ?? '';
       universityNumber.text = prefsRepository.universityNumber ?? '';
       gender = prefsRepository.gender;
@@ -76,12 +83,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final _formKey = GlobalKey<FormState>();
 
+  /// First-year students may have only the subscription (اكتتاب) number.
+  bool get _firstYear =>
+      BlocProvider.of<AuthBloc>(
+        context,
+      ).state.profileModel?.student?.collegeYear?.academicYear?.yearNumber ==
+      1;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: TitleAppBar(
-        title: GetIt.I<PrefsRepository>().name ?? '',
+        // Desktop: the name is already on the sidebar's account card.
+        title: AppPlatform.isDesktop
+            ? 'تعديل الملف الشخصي'
+            : GetIt.I<PrefsRepository>().name ?? '',
         onBackTap: () {
           context.pop();
         },
@@ -174,17 +191,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (!widget.isForTeacher) ...{
+                    // Editable: the server keeps it unique among the
+                    // active students of the same university and college
+                    // (a number in use comes back as an error message).
                     CoursatyTextField(
-                      label: 'الرقم الجامعي',
-                      hint: 'الرقم الجامعي',
+                      label: _firstYear
+                          ? 'الرقم الجامعي أو رقم الاكتتاب'
+                          : 'الرقم الجامعي',
+                      hint: _firstYear
+                          ? 'الرقم الجامعي أو رقم الاكتتاب'
+                          : 'الرقم الجامعي',
                       controller: universityNumber,
-                      readOnly: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [AsciiDigitsFormatter()],
                       textInputAction: TextInputAction.next,
                       validator: (text) {
-                        if (text == null) {
+                        final value = (text ?? '').trim();
+                        if (value.isEmpty) {
                           return "الرقم الجامعي مطلوب";
                         }
-                        if (int.tryParse(text) == null) {
+                        if (int.tryParse(value) == null) {
                           return "الرقم الجامعي المدخل غير صالح";
                         }
                         return null;
@@ -226,9 +252,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   },
                   BlocConsumer<AuthBloc, AuthState>(
-                    listener: (p, c) {
+                    listener: (context, state) {
+                      if (state.updateProfileStatus.isSuccess) {
+                        showMessage(
+                          _savingImage
+                              ? 'تم تحديث الصورة الشخصية بنجاح'
+                              : 'تم حفظ التعديلات بنجاح',
+                          hasError: false,
+                        );
+                        // The new picture now comes from the profile.
+                        if (mounted) chooseFile.value = null;
+                      }
+                      // A failure is shown by the drawer's listener.
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        setState(() {});
+                        if (mounted) setState(() {});
                       });
                     },
                     listenWhen: (p, c) =>
@@ -241,16 +278,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         label: 'حفظ',
                         onPressed: () {
                           if (_formKey.currentState!.validate()) {
+                            _savingImage = chooseFile.value != null;
                             BlocProvider.of<AuthBloc>(context).add(
                               UpdateProfileEvent(
                                 image: chooseFile.value,
                                 params: UpdateProfileParams(
                                   universityNumber:
-                                      universityNumber.text.trim().isEmpty
+                                      widget.isForTeacher ||
+                                          universityNumber.text.trim().isEmpty
                                       ? null
-                                      : universityNumber.text,
+                                      : universityNumber.text.trim(),
                                   name:
-                                      "${nameController.text} ${lastNameController.text}",
+                                      "${nameController.text.trim()} ${lastNameController.text.trim()}"
+                                          .trim(),
                                   phone: phoneController.text,
                                   gender: gender,
                                   instagramUrl: instagram.text.trim().isEmpty
@@ -284,4 +324,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       description.text = profile?.teacher?.description ?? '';
     });
   }
+}
+
+/// "يمان  قرطل" → ("يمان", "قرطل"); a single word has an empty last name.
+({String first, String last}) splitFullName(String? fullName) {
+  final words = (fullName ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .toList();
+  if (words.isEmpty) return (first: '', last: '');
+  return (first: words.first, last: words.skip(1).join(' '));
 }

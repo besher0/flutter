@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+
+import 'package:coursaty_student_and_teacher/services/crash_reporting.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/course_details_model.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
 import 'package:coursaty_student_and_teacher/core/storage/prefs_repository.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/models/video_security_errors.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/encrypted_hls_download_service.dart';
+import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/secure_file_store.dart';
+import 'package:coursaty_student_and_teacher/features/courses/data/services/file_access_service.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/presentation/bloc/my_downloads_bloc.dart';
 import 'package:coursaty_student_and_teacher/services/background_download_keep_alive.dart';
 import 'package:flutter/cupertino.dart';
@@ -241,7 +245,11 @@ class DownloadingMediaBloc
     Emitter<DownloadingMediaState> emit,
   ) async {
     if (_prefsRepository.isGuest || _prefsRepository.token == null) {
-      showMessage('سجّل الدخول لتحميل الفيديو');
+      showMessage(
+        event.fileType == 'video'
+            ? 'سجّل الدخول لتحميل الفيديو'
+            : 'سجّل الدخول لتحميل الملف',
+      );
       return;
     }
     if (event.fileType == 'video' && _prefsRepository.isTeacher) {
@@ -255,7 +263,7 @@ class DownloadingMediaBloc
         '[Downloads] blocked download without matching metadata '
         'courseId=${event.courseId} lectureId=${event.lectureId}',
       );
-      showMessage('انتظر حتى تكتمل بيانات المحاضرة ثم أعد المحاولة');
+      showMessage('انتظر حتى تكتمل بيانات الدرس ثم أعد المحاولة');
       return;
     }
     final url = event.fileUrl;
@@ -274,6 +282,10 @@ class DownloadingMediaBloc
             (event.fileType == 'image' ? 1 : 0),
       ),
     );
+    if (event.fileType == 'file' && event.file?.id != null) {
+      await _downloadSecureFile(event, emit);
+      return;
+    }
     if (event.fileType == 'video') {
       _cancelTokens[url] = CancelToken();
       await BackgroundDownloadKeepAlive.acquire();
@@ -412,6 +424,94 @@ class DownloadingMediaBloc
     );
   }
 
+  /// Where a lecture file is kept, encrypted (app-private folder).
+  static Future<String> secureFilePath(String fileId) async {
+    final dir = await getApplicationSupportDirectory();
+    return '${dir.path}${Platform.pathSeparator}secure_files'
+        '${Platform.pathSeparator}$fileId.cfile';
+  }
+
+  /// A lecture file: access session, then the bytes streamed and encrypted
+  /// chunk by chunk at their position (no plain copy on disk at any time).
+  /// An interrupted download resumes from the bytes already stored.
+  Future<void> _downloadSecureFile(
+    DownloadFileEvent event,
+    Emitter<DownloadingMediaState> emit,
+  ) async {
+    final key = event.fileUrl;
+    final file = event.file!;
+    final finalPath = await secureFilePath(file.id!);
+    final partPath = '$finalPath.part';
+    final cancelToken = _cancelTokens[key] = CancelToken();
+
+    void progress(double value) {
+      final next = Map<String, double>.of(state.downloadingProcesses);
+      next[key] = value;
+      emit(state.copyWith(downloadingProcesses: next));
+    }
+
+    try {
+      final access = await FileAccessService.open(file);
+      var writer = await SecureFileStore.instance.openWriter(partPath);
+      try {
+        var response = await _client.get<ResponseBody>(
+          access.url,
+          cancelToken: cancelToken,
+          options: Options(
+            responseType: ResponseType.stream,
+            headers: {
+              ...access.headers,
+              if (writer.writtenBytes > 0)
+                'Range': 'bytes=${writer.writtenBytes}-',
+            },
+          ),
+        );
+        // The server sent the whole file instead of the rest: start over.
+        if (writer.writtenBytes > 0 && response.statusCode != 206) {
+          await writer.close();
+          await File(partPath).delete();
+          writer = await SecureFileStore.instance.openWriter(partPath);
+        }
+        final length =
+            int.tryParse(response.headers.value('content-length') ?? '') ?? 0;
+        final total = writer.writtenBytes + length;
+        await for (final chunk in response.data!.stream) {
+          await writer.add(chunk);
+          if (total > 0) progress(writer.writtenBytes / total * 100);
+        }
+      } finally {
+        await writer.close();
+      }
+      await File(partPath).rename(finalPath);
+
+      GetIt.I<MyDownloadsBloc>().add(
+        SaveReferenceOfDownloadedFile(
+          fileUrl: key,
+          localFilePath: finalPath,
+          courseId: event.courseId,
+          lectureId: event.lectureId,
+          courseDetailsModel: event.courseDetailsModel,
+          lectureDetailsModel: event.lectureDetailsModel,
+        ),
+      );
+      final statuses = Map<String, bool>.of(state.downloadingStatus)
+        ..remove(key);
+      final processes = Map<String, double>.of(state.downloadingProcesses)
+        ..remove(key);
+      emit(
+        state.copyWith(
+          downloadingStatus: statuses,
+          downloadingProcesses: processes,
+          currentDownloadingTasks: state.currentDownloadingTasks - 1,
+        ),
+      );
+    } catch (e, stackTrace) {
+      _handleError(key, 'file', e, emit, stackTrace);
+    } finally {
+      _cancelTokens.remove(key);
+    }
+  }
+
   Future<void> _fetchAppDirectory() async {
     if (appDirFetched) return;
     // Get path to save the encrypted file
@@ -437,6 +537,22 @@ class DownloadingMediaBloc
     );
     downloadingStatuses.remove(url);
     downloadingProgress.remove(url);
+    if (event.fileType == 'file' && url.startsWith('file:')) {
+      // Encrypted lecture file: stop it and drop the partial download.
+      _cancelTokens.remove(url)?.cancel();
+      try {
+        final part = File('${await secureFilePath(url.substring(5))}.part');
+        if (await part.exists()) await part.delete();
+      } catch (_) {}
+      emit(
+        state.copyWith(
+          downloadingStatus: downloadingStatuses,
+          downloadingProcesses: downloadingProgress,
+          currentDownloadingTasks: state.currentDownloadingTasks - 1,
+        ),
+      );
+      return;
+    }
     String name;
     if (event.fileType == "video") {
       name =
@@ -455,15 +571,20 @@ class DownloadingMediaBloc
     (_cancelTokens[filePath] ?? _cancelTokens[url])?.cancel();
     _cancelTokens.remove(filePath);
     _cancelTokens.remove(url);
-    final tempPath = '$filePath.temp';
-    try {
-      File(tempPath).delete();
-    } catch (e) {}
-    try {
-      File(filePath).delete();
-    } catch (e) {}
+    // Awaited: a delete that is not awaited throws outside this try (the
+    // file usually does not exist yet), which crashed the app on cancel.
+    for (final path in ['$filePath.temp', filePath]) {
+      try {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
     if (event.fileType == 'video') {
-      await _encryptedHlsDownloadService.deleteVideo(event.fileUrl);
+      try {
+        await _encryptedHlsDownloadService.deleteVideo(event.fileUrl);
+      } catch (error, stack) {
+        CrashReporting.recordError(error, stack, reason: 'cancel download');
+      }
     }
 
     emit(

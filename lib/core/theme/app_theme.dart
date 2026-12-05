@@ -73,6 +73,11 @@ class AppTheme {
           color: AppColors.textNormal,
         ),
       ),
+      // Dialogs keep a readable width on a desktop window or tablet (a
+      // phone is narrower anyway).
+      dialogTheme: const DialogThemeData(
+        constraints: BoxConstraints(minWidth: 280, maxWidth: 560),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
@@ -105,6 +110,10 @@ class AppTheme {
         surface: AppColors.darkSurface,
         onSurface: AppColors.darkTextPrimary,
         outline: AppColors.darkBorder,
+        // Coursaty's amber, as in the light theme (unset, Material's default
+        // dark secondary is a bright cyan).
+        secondary: AppColors.secondary,
+        onSecondary: Colors.black,
       ),
 
       scaffoldBackgroundColor: AppColors.darkBackground,
@@ -174,6 +183,11 @@ class AppTheme {
       ),
 
       // ✅ Buttons (important for consistency)
+      // Dialogs keep a readable width on a desktop window or tablet (a
+      // phone is narrower anyway).
+      dialogTheme: const DialogThemeData(
+        constraints: BoxConstraints(minWidth: 280, maxWidth: 560),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.darkPrimary,

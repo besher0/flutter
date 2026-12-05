@@ -1,9 +1,14 @@
+import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/free_course_badge.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/lecture_grid.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/features/study_progress/presentation/widgets/studied_toggle.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_link_tile.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/chip_widget.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/empty_content_state.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/paid_content_dialog.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/try_again_widget.dart';
@@ -52,7 +57,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
   late final TabController _tabController = TabController(
     length: 2,
     vsync: this,
-    initialIndex: 1
+    initialIndex: 1,
   );
 
   void _fetchActiveCourses() {
@@ -97,9 +102,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
         appBar: TitleAppBar(
           title: 'تفاصيل الكورس',
           onShareTap: () {
-            Share.share(
-              'https://coursay.duckdns.org/course?cid=${widget.courseId}',
-            );
+            Share.share(ContentLinks.course(widget.courseId));
           },
         ),
         body: SafeArea(
@@ -146,10 +149,21 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
                                 ),
                               ),
                             ),
-                            // Hidden entirely (base, discount, final) when the
-                            // course price is not visible to students, or on an
-                            // iPhone whose admin setting hides paid content.
-                            if ((state
+                            // A free course says so where a paid one shows
+                            // its price (the small chip is in the details
+                            // tab, easy to miss).
+                            if (state.courseDetailsModel?.course?.isFree ??
+                                false) ...[
+                              10.horizontalSpace,
+                              const FreeCourseChip(large: true),
+                            ],
+                            // Hidden entirely (base, discount, final) for a
+                            // free course, when the course price is not visible to
+                            // students, or on an iPhone whose admin setting
+                            // hides paid content.
+                            if (!(state.courseDetailsModel?.course?.isFree ??
+                                    false) &&
+                                (state
                                         .courseDetailsModel
                                         ?.course
                                         ?.isPriceVisible ??
@@ -244,7 +258,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
                 ),
                 tabs: const [
                   Tab(text: 'تفاصيل'),
-                  Tab(text: 'المحاضرات'),
+                  Tab(text: 'الدروس'),
                 ],
               ),
               BlocBuilder<CoursesBloc, CoursesState>(
@@ -482,30 +496,36 @@ class _DetailsTab extends StatelessWidget {
                 iconColor: Theme.of(context).colorScheme.primary,
               ),
             ChipWidget(
-              text: '${details.lecturesCount ?? 0} محاضرة',
+              text: '${details.lecturesCount ?? 0} درس',
               iconPath: AppAssets.iconBook,
               iconColor: AppColors.secondary,
             ),
-            ChipWidget(
-              text: (details.duration ?? 0).formatDurationAr(),
-              iconPath: AppAssets.iconTimer,
-              iconColor: Theme.of(context).colorScheme.primary,
-            ),
-            ChipWidget(
-              text: '${details.videosCount ?? 0} فيديو',
-              iconPath: AppAssets.iconVideo,
-              iconColor: AppColors.secondary,
-            ),
+            // The length is the videos' length: neither on Windows (no
+            // videos for students there).
+            if (LessonContentPolicy.videosAvailable) ...[
+              ChipWidget(
+                text: (details.duration ?? 0).formatDurationAr(),
+                iconPath: AppAssets.iconTimer,
+                iconColor: Theme.of(context).colorScheme.primary,
+              ),
+              ChipWidget(
+                text: '${details.videosCount ?? 0} فيديو',
+                iconPath: AppAssets.iconVideo,
+                iconColor: AppColors.secondary,
+              ),
+            ],
             ChipWidget(
               text: '${details.filesCount ?? 0} ملف',
               iconPath: AppAssets.iconFileText,
               iconColor: Theme.of(context).colorScheme.primary,
             ),
-            ChipWidget(
-              text: '${details.questionsCount ?? 0} سؤال أتمتة',
-              iconPath: AppAssets.iconQuiz,
-              iconColor: AppColors.secondary,
-            ),
+            if (LessonContentPolicy.quizzesAvailable)
+              ChipWidget(
+                text: '${details.questionsCount ?? 0} سؤال أتمتة',
+                iconPath: AppAssets.iconQuiz,
+                iconColor: AppColors.secondary,
+              ),
+            if (course.isFree ?? false) const FreeCourseChip(),
           ],
         ),
         const SizedBox(height: 12),
@@ -616,27 +636,33 @@ class _LecturesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 1,
-      childAspectRatio: context.fullWidth > 450 ? 4 : 3.h,
-      mainAxisSpacing: 15.h,
-      crossAxisSpacing: 15.w,
-      padding: const EdgeInsets.all(16),
-      children: List.generate(lectures.length, (index) {
-        return InkWell(
+    if (lectures.isEmpty) {
+      return const EmptyContentState(
+        kind: EmptyContentKind.lessons,
+        title: 'لا تتوفر دروس في هذا الكورس بعد',
+        message: 'ستظهر الدروس هنا فور إضافتها',
+      );
+    }
+    return LectureGrid(
+      phoneAspectRatio: context.fullWidth > 450 ? 4 : 3.h,
+      itemCount: lectures.length,
+      itemBuilder: (context, index) {
+        return AppPressable(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
             context.push(
-              "${GRouter.config.applicationRoutes.lectureDetails}/${lectures[index].id}/${lectures[index].title}/$courseId/$isFree",
+              "${GRouter.config.applicationRoutes.lectureDetails}/${lectures[index].id}/${Uri.encodeComponent(lectures[index].title ?? '')}/$courseId/$isFree",
             );
           },
           child: LectureItem(
             index: index,
             lectureName: lectures[index].title!,
+            videosCount: lectures[index].videosCount,
+            videosDurationSeconds: lectures[index].videosDurationSeconds,
             trailing: LectureStudiedBadge(lectureId: lectures[index].id!),
           ),
         );
-      }),
+      },
     );
   }
 }

@@ -4,7 +4,8 @@ import 'package:coursaty_student_and_teacher/features/courses/presentation/widge
 import 'package:flutter/material.dart';
 
 /// The Telegram video explaining payment and subscription, under the steps on
-/// the payment page. Shows nothing until the backend sets a link.
+/// the payment page (`CoursePaymentInfo.paymentVideoLink`). Shows nothing
+/// for an empty link.
 class PaymentVideoLink extends StatelessWidget {
   const PaymentVideoLink({super.key, required this.url, this.onOpen});
 

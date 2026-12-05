@@ -11,6 +11,8 @@ import 'package:coursaty_student_and_teacher/features/my_downloads/data/services
 import 'package:coursaty_student_and_teacher/services/device_info_service.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import '../../../courses/data/model/resulotion_model.dart'
+    show maxSelectableHeight;
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -521,7 +523,8 @@ class VideoAccessService {
   }
 
   Future<String> _readHlsText(Uri uri, Map<String, String> headers) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
     try {
       final request = await client.getUrl(uri);
       request.headers.set(HttpHeaders.acceptHeader, '*/*');
@@ -554,22 +557,40 @@ String videoPlaybackRequestHash(String canonicalPayload) {
 
 /// Returns the variant whose height matches [quality], else the first one.
 @visibleForTesting
+/// The variant to play for [quality] ("480p"). Never 1080p or higher while a
+/// lower variant exists (owner's decision, as in the quality list): an
+/// unknown or too-high choice (a «1080p» saved by an older version) gets the
+/// highest allowed variant not above it, else the lowest allowed one.
 Uri? selectHlsVariant(String masterText, Uri masterUri, String quality) {
   final lines = const LineSplitter().convert(masterText);
   final targetHeight = int.tryParse(quality.replaceAll(RegExp('[^0-9]'), ''));
   Uri? firstVariant;
+  final variants = <({int height, Uri uri})>[];
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
     if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
     final nextUri = i + 1 < lines.length ? lines[i + 1].trim() : '';
     if (nextUri.isEmpty || nextUri.startsWith('#')) continue;
-    firstVariant ??= _resolveHlsUri(masterUri, nextUri);
-    if (targetHeight != null &&
-        RegExp('RESOLUTION=\\d+x$targetHeight(?:[,\\s]|\$)').hasMatch(line)) {
-      return _resolveHlsUri(masterUri, nextUri);
-    }
+    final uri = _resolveHlsUri(masterUri, nextUri);
+    firstVariant ??= uri;
+    final height = RegExp(r'RESOLUTION=\d+x(\d+)').firstMatch(line)?.group(1);
+    if (height != null) variants.add((height: int.parse(height), uri: uri));
   }
-  return firstVariant;
+  if (variants.isEmpty) return firstVariant;
+  final allowed = variants
+      .where((v) => v.height < maxSelectableHeight)
+      .toList();
+  final pool = allowed.isNotEmpty ? allowed : variants;
+  for (final variant in pool) {
+    if (variant.height == targetHeight) return variant.uri;
+  }
+  final notAbove = [
+    for (final variant in pool)
+      if (targetHeight == null || variant.height <= targetHeight) variant,
+  ];
+  final candidates = notAbove.isNotEmpty ? notAbove : pool;
+  candidates.sort((a, b) => a.height.compareTo(b.height));
+  return notAbove.isNotEmpty ? candidates.last.uri : candidates.first.uri;
 }
 
 Uri _resolveHlsUri(Uri base, String reference) {

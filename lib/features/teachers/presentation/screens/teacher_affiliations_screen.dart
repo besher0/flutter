@@ -97,91 +97,97 @@ class _AffiliationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (index & 1 == 0)
-        ? context.colorScheme.primary
-        : AppColors.secondary;
-
+    final scheme = context.colorScheme;
+    final color = (index & 1 == 0) ? scheme.primary : AppColors.secondary;
+    final department = affiliation.department?.name;
     return Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: context.colorScheme.surface,
-        border: Border(right: BorderSide(color: color)),
-        boxShadow: [
-          BoxShadow(
-            color: context.colorScheme.primary.withValues(alpha: 0.2),
-            offset: const Offset(0, 4),
-            blurRadius: 10,
+        borderRadius: BorderRadius.circular(16),
+        color: scheme.surface,
+        border: Border.all(color: color.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.account_balance_rounded, color: color),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  affiliation.university?.name ?? 'جامعة غير معروفة',
+                  style: GoogleFonts.cairo(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _InfoChip(
+                      icon: Icons.apartment_rounded,
+                      text: affiliation.college?.name ?? '-',
+                    ),
+                    if (department != null && department.isNotEmpty)
+                      _InfoChip(icon: Icons.category_rounded, text: department),
+                    _InfoChip(
+                      icon: Icons.event_rounded,
+                      text: 'أضيفت في ${_formatDate(affiliation.createdAt)}',
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// HEADER
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    affiliation.university?.name ?? 'جامعة غير معروفة',
-                    style: GoogleFonts.cairo(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: color,
-                    ),
-                  ),
-                ),
+    );
+  }
+}
 
-                // InkWell(
-                //   borderRadius: BorderRadius.circular(100),
-                //   onTap: () {
-                //     showDialog(
-                //       context: context,
-                //       builder: (_) => DeleteAffiliationConfirmationDialog(
-                //         universityId: affiliation.universityId!,
-                //         departmentId: affiliation.departmentId,
-                //         collegeId: affiliation.collegeId!,
-                //       ),
-                //     );
-                //   },
-                //   child: Container(
-                //     padding: const EdgeInsets.all(10),
-                //     decoration: BoxDecoration(
-                //       color: Colors.red.withValues(alpha: 0.1),
-                //       shape: BoxShape.circle,
-                //     ),
-                //     child: const Icon(
-                //       Icons.delete_outline_rounded,
-                //       color: Color(0xFFC61F1F),
-                //     ),
-                //   ),
-                // ),
-              ],
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: scheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: GoogleFonts.cairo(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface.withValues(alpha: 0.8),
             ),
-
-            const SizedBox(height: 18),
-
-            _SingleLineInfo(
-              title: 'الكلية',
-              value: affiliation.college?.name ?? '-',
-            ),
-
-            const SizedBox(height: 12),
-
-            _SingleLineInfo(
-              title: 'القسم',
-              value: affiliation.department?.name ?? '-',
-            ),
-
-            const SizedBox(height: 12),
-
-            _SingleLineInfo(
-              title: 'تاريخ الإضافة',
-              value: _formatDate(affiliation.createdAt),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -293,9 +299,11 @@ class DeleteAffiliationConfirmationDialog extends StatelessWidget {
               Container(
                 height: 50,
                 decoration: BoxDecoration(
-                  color: AppColors.greyLight,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.06),
                   border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.12),
+                    color: Theme.of(context).colorScheme.outline,
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -321,36 +329,6 @@ class DeleteAffiliationConfirmationDialog extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SingleLineInfo extends StatelessWidget {
-  const _SingleLineInfo({required this.title, required this.value});
-
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          '$title: ',
-          style: GoogleFonts.cairo(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.greyNormal,
-          ),
-        ),
-
-        Expanded(
-          child: Text(
-            value,
-            style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -268,7 +268,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 text:
                                     'ارفع اللقطة في نفس الصفحة أو في صفحة اشتراكاتي داخل تبويب اهتماماتي .',
                               ),
-                              PaymentVideoLink(url: info.paymentVideoUrl),
+                              PaymentVideoLink(url: info.paymentVideoLink),
                               const SizedBox(height: 18),
                               _QrCard(
                                 url: info.paymentQrUrl!,
@@ -600,7 +600,11 @@ class _QrSupportActions extends StatelessWidget {
                       fit: BoxFit.contain,
                     ),
                     color: const Color(0xFF179CFF),
-                    url: support?.telegramUrl,
+                    // A chat with the technical-support number; Coursaty's
+                    // Telegram channel only when no number is set.
+                    url:
+                        support?.technicalSupportTelegramUrl ??
+                        support?.telegramUrl,
                   ),
                 ),
               ],

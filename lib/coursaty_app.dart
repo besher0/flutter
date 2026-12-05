@@ -1,4 +1,5 @@
-import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
+import 'package:coursaty_student_and_teacher/core/security/windows_security.dart';
+import 'package:coursaty_student_and_teacher/core/platform/desktop_back_navigation.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
@@ -8,7 +9,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'core/common/constant/design/constant_design.dart';
 import 'core/routes/router.dart';
 import 'core/security/screen_capture_policy.dart';
 import 'core/theme/app_theme.dart';
@@ -25,13 +25,6 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeSecurity();
-    });
-  }
-
-  void _initializeSecurity() async {
-    // await ScreenCapturePolicy.instance.resetToAllowed();
   }
 
   @override
@@ -49,15 +42,14 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    // Phones scale the 375-wide design to the screen. A desktop window is
-    // drawn 1:1 (its own size as the design size): scaling the phone design
-    // to a 1280-wide window made everything about 3.4x too large.
+    // Phones scale the 375-wide design to the screen. A desktop window or a
+    // tablet is drawn 1:1 (its own size as the design size): scaling the
+    // phone design to a wide screen made everything 2 to 3.4x too large.
     return LayoutBuilder(
-      builder: (context, constraints) => _withScreenUtil(
-        AppPlatform.isDesktop && constraints.biggest.isFinite
-            ? AppLayout.contentSize(constraints.biggest)
-            : kDesignSize,
-      ),
+      builder: (context, constraints) {
+        AppLayout.screenChanged(constraints.biggest);
+        return _withScreenUtil(AppLayout.designSizeFor(constraints.biggest));
+      },
     );
   }
 
@@ -66,10 +58,11 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
       designSize: designSize,
       minTextAdapt: true,
       builder: (context, child) {
-        if (AppPlatform.isDesktop) {
+        if (AppLayout.isLargeScreen) {
           // ScreenUtil measures the whole window, but the app is drawn in the
           // centred frame (DesktopFrame): measure the frame instead, so the
           // scale stays 1:1 and `1.sw` is the frame's width, not the window's.
+          // (A tablet has no frame; this keeps its scale exactly 1:1 too.)
           ScreenUtil.configure(
             data: MediaQueryData.fromView(
               View.of(context),
@@ -93,11 +86,23 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
                   locale: context.locale,
                   theme: isLightTheme ? AppTheme.light : AppTheme.dark,
                   builder: (context, child) {
+                    // The size is the area the app is laid out in: the
+                    // screen itself on a device (no change there).
+                    final area = AppLayout.screen;
                     return MediaQuery(
-                      data: MediaQuery.of(
-                        context,
-                      ).copyWith(textScaler: TextScaler.noScaling),
-                      child: DesktopFrame(child: child!),
+                      data: MediaQuery.of(context).copyWith(
+                        textScaler: TextScaler.noScaling,
+                        size: area.isFinite && !area.isEmpty ? area : null,
+                      ),
+                      // Desktop: Backspace / Alt+Left / the mouse's back
+                      // button go back, as in the explorer.
+                      // Windows: students' content is hidden from captures
+                      // and from extra screens (WindowsContentGuard).
+                      child: WindowsContentGuard(
+                        child: DesktopBackNavigation(
+                          child: DesktopFrame(child: child!),
+                        ),
+                      ),
                     );
                   },
                   supportedLocales: context.supportedLocales,

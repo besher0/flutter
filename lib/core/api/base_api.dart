@@ -7,18 +7,19 @@ import 'handling_exception.dart';
 
 abstract class BaseApi<T> with HandlingExceptionRequest {
   BaseApi() {
-    Map<String, dynamic> headers = client.options.headers;
     final String? token = GetIt.I<PrefsRepository>().token;
-
-    if (token != null) {
-      headers = client.options.headers
-        ..[HttpHeaders.authorizationHeader] = 'Bearer $token';
-    }
-    headers.addAll({
-      'User-Agent':
-          'device OS:${Platform.isAndroid ? 'Android' : 'IOS'} , application version: 1.0.0',
-    });
-    options = Options(headers: headers);
+    // This request's own headers. ⚠️ They used to be written into the shared
+    // Dio's defaults, so the token outlived a sign-out (a guest then got
+    // 401 "Invalid token" until the app restarted) and went with every other
+    // request on that Dio, file downloads from the CDN included.
+    options = Options(
+      headers: {
+        ...client.options.headers,
+        if (token != null) HttpHeaders.authorizationHeader: 'Bearer $token',
+        'User-Agent':
+            'device OS:${Platform.isAndroid ? 'Android' : 'IOS'} , application version: 1.0.0',
+      },
+    );
   }
 
   final client = GetIt.I<Dio>();

@@ -16,6 +16,7 @@ import '../../../../core/storage/prefs_repository.dart';
 import '../../../../core/utils/extensions/build_context.dart';
 import '../../../../core/utils/responsive_padding.dart';
 import '../bloc/auth_bloc.dart';
+import '../widgets/desktop_auth_layout.dart';
 import 'create_guest_screen.dart';
 import 'package:coursaty_student_and_teacher/core/utils/ascii_digits_formatter.dart';
 import '../../../../app/widgets/loading_indicator/inline_loader.dart';
@@ -53,6 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -110,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        body: SafeArea(
+        body: DesktopAuthLayout(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Form(
@@ -240,6 +242,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTapUp: (_) {
                           _timer?.cancel();
                         },
+                        // Dragged off the link (mouse or finger): no
+                        // teacher form.
+                        onTapCancel: () => _timer?.cancel(),
                         child: Text(
                           'إنشاء حساب جديد',
                           style: GoogleFonts.cairo(

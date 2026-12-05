@@ -10,6 +10,8 @@ import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture
     hide Lecture;
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/downloaded_course_expiry.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/encrypted_hls_download_service.dart';
+import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/secure_file_store.dart';
+import 'package:coursaty_student_and_teacher/features/my_downloads/presentation/bloc/downloading_media/downloading_media_bloc.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:injectable/injectable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
@@ -32,6 +34,7 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     on<SaveLectureDetailsInLocalEvent>(_onSaveLectureDetailsInLocalEvent);
     on<DeleteCoursesWhichAreExpired>(_onDeleteCoursesWhichAreExpired);
     on<SyncDownloadsOwner>(_onSyncDownloadsOwner);
+    on<MigrateLectureFileDownloads>(_onMigrateLectureFileDownloads);
 
     final userId = _prefsRepository.userId;
     if (!_prefsRepository.isGuest && userId != null && userId.isNotEmpty) {
@@ -40,6 +43,7 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     // Expired courses leave the device on every start, not only when the
     // downloads screen is opened.
     add(DeleteCoursesWhichAreExpired());
+    add(MigrateLectureFileDownloads());
   }
 
   final PrefsRepository _prefsRepository;
@@ -132,26 +136,31 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     final filePaths = state.urlToFileReferences;
     final lecturesIds = <String>[];
     final removedFiles = <String>{};
-    for (final item
+    // Saved metadata can lack ids (older downloads, partial responses):
+    // skip those instead of failing the whole removal on a null check.
+    for (final lecture
         in state.courseIdToCourseDetailsReferences[event.courseId]?.lectures ??
             const []) {
-      lecturesIds.add(item.id!);
-      for (final item in lecturesDetails[item.id!]?.videos ?? const []) {
-        final videoKey = item.id!;
+      final lectureId = lecture.id;
+      if (lectureId == null) continue;
+      lecturesIds.add(lectureId);
+      for (final video in lecturesDetails[lectureId]?.videos ?? const []) {
+        final videoKey = video.id;
+        if (videoKey == null) continue;
         final url = filePaths[videoKey];
         if (url != null) {
           await _deleteFileFromLocal(path: url, videoId: videoKey);
         }
         removedFiles.add(videoKey);
       }
-      for (final item in lecturesDetails[item.id!]?.files ?? const []) {
-        final url = filePaths[item.fileUrl!];
+      for (final item in lecturesDetails[lectureId]?.files ?? const []) {
+        final url = filePaths[item.downloadKey];
         if (url != null) {
           await _deleteFileFromLocal(path: url);
         }
-        removedFiles.add(item.fileUrl!);
+        removedFiles.add(item.downloadKey);
       }
-      for (final item in lecturesDetails[item.id!]?.questions ?? const []) {
+      for (final item in lecturesDetails[lectureId]?.questions ?? const []) {
         final url = filePaths[item.imageUrl ?? ''];
         if (url != null) {
           await _deleteFileFromLocal(path: url);
@@ -265,9 +274,7 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
 
     bool lectureHasDownloads(LectureDetailsModel lecture) {
       final hasFile =
-          lecture.files?.any(
-            (file) => file.fileUrl != null && references[file.fileUrl] != null,
-          ) ??
+          lecture.files?.any((file) => references[file.downloadKey] != null) ??
           false;
       final hasVideo =
           lecture.videos?.any(
@@ -301,6 +308,61 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
   /// account signs in on this installation, the previous account's downloads
   /// are unusable and would leak its course list, so they are removed.
   /// Signing back in with the same account keeps them.
+  /// Lecture files downloaded by older versions: keyed by their link (the
+  /// server stops sending links once files are protected) and stored as plain
+  /// PDFs. Each is re-keyed by its id and encrypted in place, once, in the
+  /// background on start.
+  Future<void> _onMigrateLectureFileDownloads(
+    MigrateLectureFileDownloads event,
+    Emitter<MyDownloadsState> emit,
+  ) async {
+    final references = Map<String, String>.of(state.urlToFileReferences);
+    var changed = false;
+    // An app version from before protected files saved the server's "update
+    // the app" page as a file's download (that page was the file's link):
+    // drop it, so the real file can be downloaded again.
+    for (final entry in references.entries.toList()) {
+      if (!isLegacyFileNoticeUrl(entry.key)) continue;
+      references.remove(entry.key);
+      await _deleteFileFromLocal(path: entry.value, videoId: entry.key);
+      changed = true;
+    }
+    for (final lecture in state.lectureIdToLectureDetailsReferences.values) {
+      for (final file in lecture.files ?? const <FileElement>[]) {
+        final url = file.fileUrl;
+        if (file.id == null || url == null || isLegacyFileNoticeUrl(url)) {
+          continue;
+        }
+        final oldPath = references[url];
+        if (oldPath == null || references.containsKey(file.downloadKey)) {
+          continue;
+        }
+        references[file.downloadKey] = oldPath;
+        references.remove(url);
+        changed = true;
+      }
+    }
+    for (final entry in references.entries.toList()) {
+      if (!entry.key.startsWith('file:')) continue;
+      final path = entry.value;
+      try {
+        if (!await File(path).exists() ||
+            await SecureFileStore.isEncrypted(path)) {
+          continue;
+        }
+        final encryptedPath = await DownloadingMediaBloc.secureFilePath(
+          entry.key.substring('file:'.length),
+        );
+        await SecureFileStore.instance.encryptExisting(path, encryptedPath);
+        references[entry.key] = encryptedPath;
+        changed = true;
+      } catch (error) {
+        debugPrint('[Downloads] could not encrypt an old file: $error');
+      }
+    }
+    if (changed) emit(state.copyWith(urlToFileReferences: references));
+  }
+
   Future<void> _onSyncDownloadsOwner(
     SyncDownloadsOwner event,
     Emitter<MyDownloadsState> emit,
@@ -372,3 +434,8 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     }
   }
 }
+
+/// The server's "update the app" page, which app versions from before
+/// protected files get as every file's link once files are protected.
+bool isLegacyFileNoticeUrl(String url) =>
+    url.contains('/files/update-required.pdf');

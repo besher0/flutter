@@ -70,6 +70,10 @@ Future<(int, String)> _get(Uri uri) async {
 }
 
 void main() {
+  // Real local connections: the test binding (started for every file by
+  // `flutter_test_config.dart`) would answer every request with 400.
+  setUpAll(() => HttpOverrides.global = null);
+
   late _FakeCdn cdn;
   late OnlinePlaybackProxy proxy;
 

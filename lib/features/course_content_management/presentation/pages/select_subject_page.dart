@@ -106,7 +106,7 @@ class _SelectSubjectPageState extends State<SelectSubjectPage> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Divider(
                             height: 1,
-                            color: AppColors.primaryLightTrack,
+                            color: Theme.of(context).colorScheme.outline,
                           ),
                         ),
                         itemBuilder: (context, i) {
@@ -131,7 +131,7 @@ class _SelectSubjectPageState extends State<SelectSubjectPage> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Divider(
                             height: 1,
-                            color: AppColors.primaryLightTrack,
+                            color: Theme.of(context).colorScheme.outline,
                           ),
                         ),
                         itemBuilder: (context, i) {

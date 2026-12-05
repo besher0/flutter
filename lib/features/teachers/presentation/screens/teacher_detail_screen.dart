@@ -1,4 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/empty_courses.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/teacher_empty_courses.dart';
@@ -141,10 +144,13 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                       15.verticalSpace,
                       state.teacherCourses.items.isEmpty
                           ? TeacherEmptyCourses()
-                          : ListView.builder(
-                              shrinkWrap: true,
+                          // One per row on a phone, side by side on wider
+                          // screens (each card has its own bottom space).
+                          : ResponsiveCardWrap(
+                              scrollable: false,
+                              runSpacing: 0,
+                              minItemWidth: 300,
                               itemCount: state.teacherCourses.items.length,
-                              physics: NeverScrollableScrollPhysics(),
                               itemBuilder: (context, index) {
                                 final course =
                                     state.teacherCourses.items[index];
@@ -152,6 +158,7 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                                   padding: const EdgeInsets.only(bottom: 16),
                                   child: CourseCard(
                                     title: course.name ?? '',
+                                    isFree: course.isFree ?? false,
                                     height: 230,
                                     imageUrl: course.imageUrl ?? '',
                                     onTap: () {
@@ -182,12 +189,15 @@ class _TeacherDetailScreenState extends State<TeacherDetailScreen> {
                                             context,
                                           ).colorScheme.primary,
                                         ),
-                                      CourseChipData(
-                                        (course.duration ?? 0)
-                                            .formatDurationAr(),
-                                        iconColor: AppColors.secondary,
-                                        AppAssets.iconTimer,
-                                      ),
+                                      // The videos' length (no videos for
+                                      // students on Windows).
+                                      if (LessonContentPolicy.videosAvailable)
+                                        CourseChipData(
+                                          (course.duration ?? 0)
+                                              .formatDurationAr(),
+                                          iconColor: AppColors.secondary,
+                                          AppAssets.iconTimer,
+                                        ),
                                     ],
                                   ),
                                 );
@@ -225,33 +235,36 @@ class _ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A tablet or a desktop window: a larger photo and name (the phone's
+    // looked lost at the top of a wide page).
+    final photo = AppLayout.pick<double>(phone: 85, tablet: 110, desktop: 124);
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         avatarUrl == null
             ? CircleAvatar(
-                radius: 35,
+                radius: photo / 2 - 7.5,
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 child: SvgPicture.asset(
                   AppAssets.iconBoy,
-                  height: 35,
+                  height: photo * 0.41,
                   color: Theme.of(context).colorScheme.onPrimary,
                 ),
               )
             : ZoomableImage(
                 imageUrl: avatarUrl!,
-                height: 85,
-                width: 85,
-                borderRadius: BorderRadius.circular(41.5),
+                height: photo,
+                width: photo,
+                borderRadius: BorderRadius.circular(photo / 2),
               ),
-        const SizedBox(width: 16),
+        SizedBox(width: AppLayout.isLargeScreen ? 22 : 16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               name,
               style: GoogleFonts.cairo(
-                fontSize: 16,
+                fontSize: AppLayout.pick(phone: 16, tablet: 20, desktop: 22),
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.onSurface,
                 height: 1.4,

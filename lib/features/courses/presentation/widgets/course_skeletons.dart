@@ -1,4 +1,7 @@
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
+import '../../../../core/platform/lesson_content_policy.dart';
+import '../../../../core/utils/extensions/build_context.dart';
+import 'lecture_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -148,7 +151,7 @@ class CoursesByYearSectionsSkeleton extends StatelessWidget {
   }
 }
 
-/// Bones of `ImageHeader` (180 high image, 16 side padding).
+/// Bones of `ImageHeader` (180 high image, 340 on desktop; 16 side padding).
 class ImageHeaderSkeleton extends StatelessWidget {
   const ImageHeaderSkeleton({super.key});
 
@@ -157,7 +160,8 @@ class ImageHeaderSkeleton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SkeletonBox(
-        height: 180,
+        // The header's own height (taller on a desktop window).
+        height: AppLayout.isWide(context) ? 340 : 180,
         width: double.infinity,
         borderRadius: BorderRadius.circular(12),
       ),
@@ -279,14 +283,32 @@ class LectureItemSkeleton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
+          // The lesson name, then the videos' chips as on the real card
+          // (none where students have no videos).
           Expanded(
-            child: FractionallySizedBox(
-              alignment: AlignmentDirectional.centerStart,
-              widthFactor: 0.6,
-              child: const SkeletonText(
-                fontSize: 16,
-                lineHeight: kCairoNaturalLineHeight,
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: 0.6,
+                  child: SkeletonText(
+                    fontSize: 16,
+                    lineHeight: kCairoNaturalLineHeight,
+                  ),
+                ),
+                if (LessonContentPolicy.videosAvailable) ...[
+                  const SizedBox(height: 10),
+                  const Row(
+                    children: [
+                      SkeletonChip(width: 64),
+                      SizedBox(width: 8),
+                      SkeletonChip(width: 88),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
           10.horizontalSpace,
@@ -312,15 +334,14 @@ class LectureListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The same grid as the lessons themselves: one column on a phone,
+    // cards side by side on a desktop window (one stretched column made
+    // each placeholder ~270 px tall there).
     return AppShimmer(
-      child: GridView.count(
-        primary: false,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 1,
-        childAspectRatio: childAspectRatio,
-        mainAxisSpacing: 15.h,
-        padding: padding,
-        children: List.generate(count, (_) => const LectureItemSkeleton()),
+      child: LectureGrid(
+        phoneAspectRatio: childAspectRatio,
+        itemCount: AppLayout.isWide(context) ? count * 2 : count,
+        itemBuilder: (_, _) => const LectureItemSkeleton(),
       ),
     );
   }
@@ -387,6 +408,31 @@ class ContentListSkeleton extends StatelessWidget {
       padding: padding,
       spacing: 10,
       itemBuilder: (_, _) => const ContentItemSkeleton(),
+    );
+  }
+}
+
+
+class ContentGridSkeleton extends StatelessWidget {
+  const ContentGridSkeleton({
+    super.key,
+    this.count = 6,
+    this.padding = const EdgeInsets.all(16),
+  });
+  final int count;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    // The same grid as the lessons themselves: one column on a phone,
+    // cards side by side on a desktop window (one stretched column made
+    // each placeholder ~270 px tall there).
+    return AppShimmer(
+      child: LectureGrid(
+        phoneAspectRatio: context.fullWidth > 450 ? 4 : 3.h,
+        itemCount: AppLayout.isWide(context) ? count * 2 : count,
+        itemBuilder: (_, _) => const ContentItemSkeleton(),
+      ),
     );
   }
 }

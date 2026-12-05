@@ -1,4 +1,6 @@
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/empty_courses.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,7 +98,7 @@ class _CoursesBySubjectScreenState extends State<CoursesBySubjectScreen> {
                           }
                           return false;
                         },
-                        child: ListView.builder(
+                        child: AdaptiveCardList(
                           shrinkWrap: true,
                           itemCount: state.coursesOfSubject.items.length,
                           itemBuilder: (context, index) {
@@ -109,6 +111,7 @@ class _CoursesBySubjectScreenState extends State<CoursesBySubjectScreen> {
                               child: CourseCard(
                                 height: 230,
                                 title: course.name ?? '',
+                                isFree: course.isFree ?? false,
                                 imageUrl: course.imageUrl ?? '',
                                 chips: [
                                   if (!(course.isFree ?? false))
@@ -133,13 +136,15 @@ class _CoursesBySubjectScreenState extends State<CoursesBySubjectScreen> {
                                         context,
                                       ).colorScheme.primary,
                                     ),
-                                  CourseChipData(
-                                    (course.duration ?? 0).formatDurationAr(),
-                                    AppAssets.iconTimer,
-                                    iconColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
+                                  // The videos' length (no videos on Windows).
+                                  if (LessonContentPolicy.videosAvailable)
+                                    CourseChipData(
+                                      (course.duration ?? 0).formatDurationAr(),
+                                      AppAssets.iconTimer,
+                                      iconColor: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
                                 ],
                                 onTap: () {
                                   context.push(

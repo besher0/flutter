@@ -63,6 +63,10 @@ class _TusServer {
 }
 
 void main() {
+  // Real local connections: the test binding (started for every file by
+  // `flutter_test_config.dart`) would answer every request with 400.
+  setUpAll(() => HttpOverrides.global = null);
+
   test(
     'pressing resume after a dropped connection finishes the same upload',
     () async {

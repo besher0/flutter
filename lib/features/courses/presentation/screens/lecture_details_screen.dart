@@ -1,3 +1,7 @@
+import 'package:coursaty_student_and_teacher/app/widgets/empty_content_state.dart';
+import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
+import 'package:coursaty_student_and_teacher/core/common/helper/content_links.dart';
 import 'dart:math';
 import 'package:coursaty_student_and_teacher/features/study_progress/presentation/widgets/studied_toggle.dart';
 import 'package:coursaty_student_and_teacher/features/study_progress/data/study_progress_store.dart';
@@ -9,6 +13,7 @@ import 'package:coursaty_student_and_teacher/app/widgets/subscribe_to_course.dar
 import 'package:coursaty_student_and_teacher/app/widgets/try_again_widget.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
 import 'package:coursaty_student_and_teacher/core/security/secure_student_content.dart';
+import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/course_details_model.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
@@ -61,7 +66,16 @@ class LectureDetailsScreen extends StatefulWidget {
 
 class _LectureDetailsScreenState extends State<LectureDetailsScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this , initialIndex: 1);
+  /// Windows students: the files only (no videos, no quizzes, no tabs).
+  final bool _withVideos = LessonContentPolicy.videosAvailable;
+  final bool _withQuizzes = LessonContentPolicy.quizzesAvailable;
+  late final int _tabCount = 1 + (_withVideos ? 1 : 0) + (_withQuizzes ? 1 : 0);
+  late final TabController _tabs = TabController(
+    length: _tabCount,
+    vsync: this,
+    // The videos tab when there is one, the files otherwise.
+    initialIndex: _withVideos ? 1 : 0,
+  );
   ScreenCaptureLease? _captureLease;
 
   void _fetchData() {
@@ -101,10 +115,15 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: TitleAppBar(
-          title: "تفاصيل المحاضرة",
+          title: "تفاصيل الدرس",
           onShareTap: () {
             Share.share(
-              'https://coursay.duckdns.org/lecture?lid=${widget.lectureId}&name=${Uri.encodeComponent(widget.lectureName)}&cid=${widget.courseId}${widget.isCourseFree ? "&fc=_de24s2l" : ''}',
+              ContentLinks.lecture(
+                lectureId: widget.lectureId,
+                lectureName: widget.lectureName,
+                courseId: widget.courseId,
+                isCourseFree: widget.isCourseFree,
+              ),
             );
           },
         ),
@@ -113,7 +132,7 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
         body: BlocListener<CoursesBloc, CoursesState>(
           listenWhen: (p, c) => p.getLectureDetails != c.getLectureDetails,
           listener: (context, state) {
-            if (!state.getLectureDetails.isSuccess) return;
+            if (!state.getLectureDetails.isSuccess || !_withVideos) return;
             final videos = state.lectureDetailsModel?.videos;
             if (videos == null) return;
             StudyProgressStore.instance.rememberLectureVideos(
@@ -174,9 +193,10 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                                           ).colorScheme.primary,
                                         ),
                                       ),
-                                      LectureStudyProgress(
-                                        lectureId: widget.lectureId,
-                                      ),
+                                      if (_withVideos)
+                                        LectureStudyProgress(
+                                          lectureId: widget.lectureId,
+                                        ),
 
                                       if (state
                                               .lectureDetailsModel
@@ -188,7 +208,7 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                                         Row(
                                           children: [
                                             Text(
-                                              'عن المحاضرة',
+                                              'عن الدرس',
                                               style: GoogleFonts.cairo(
                                                 fontSize: 18,
                                                 fontWeight: FontWeight.w700,
@@ -261,30 +281,33 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                     ),
                   ),
 
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: TabBarDelegate(
-                      TabBar(
-                        onTap: (_) => tabTapHaptic(context, controller: _tabs),
-                        controller: _tabs,
-                        labelColor: AppColors.secondary,
-                        unselectedLabelColor: AppColors.greyNormal,
-                        indicatorColor: AppColors.secondary,
-                        dividerColor: AppColors.secondary.withValues(
-                          alpha: 0.1,
+                  // A single section (files only) needs no tab bar.
+                  if (_tabCount > 1)
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: TabBarDelegate(
+                        TabBar(
+                          onTap: (_) =>
+                              tabTapHaptic(context, controller: _tabs),
+                          controller: _tabs,
+                          labelColor: AppColors.secondary,
+                          unselectedLabelColor: AppColors.greyNormal,
+                          indicatorColor: AppColors.secondary,
+                          dividerColor: AppColors.secondary.withValues(
+                            alpha: 0.1,
+                          ),
+                          labelStyle: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          tabs: [
+                            const Tab(text: 'ملفات'),
+                            if (_withVideos) const Tab(text: 'فيديوهات'),
+                            if (_withQuizzes) const Tab(text: 'أتمتات'),
+                          ],
                         ),
-                        labelStyle: GoogleFonts.cairo(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        tabs: const [
-                          Tab(text: 'ملفات'),
-                          Tab(text: 'فيديوهات'),
-                          Tab(text: 'أتمتات'),
-                        ],
                       ),
                     ),
-                  ),
                 ];
               },
               body: BlocBuilder<CoursesBloc, CoursesState>(
@@ -292,10 +315,10 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                   if (state.getLectureDetails.isLoading) {
                     return TabBarView(
                       controller: _tabs,
-                      children: const [
-                        ContentListSkeleton(),
-                        ContentListSkeleton(),
-                        McqTabSkeleton(),
+                      children: [
+                        const ContentGridSkeleton(),
+                        if (_withVideos) const ContentGridSkeleton(),
+                        if (_withQuizzes) const McqTabSkeleton(),
                       ],
                     );
                   }
@@ -306,37 +329,27 @@ class _LectureDetailsScreenState extends State<LectureDetailsScreen>
                     children: [
                       _FilesTab(
                         courseId: widget.courseId,
-                        refresh: () {
-                          _fetchData();
-                          _fetchActiveCourses();
-                        },
                         courseDetailsModel: state.courseDetailsModel,
                         lectureDetailsModel: state.lectureDetailsModel,
                         files: files,
                         isCourseFree: widget.isCourseFree,
                       ),
-                      _VideosTab(
-                        courseId: widget.courseId,
-                        refresh: () {
-                          _fetchData();
-                          _fetchActiveCourses();
-                        },
-                        videos: videos,
-                        isCourseFree: widget.isCourseFree,
-                        courseDetailsModel: state.courseDetailsModel,
-                        lectureDetailsModel: state.lectureDetailsModel,
-                      ),
-                      _McqTab(
-                        courseId: widget.courseId,
-                        refresh: () {
-                          _fetchData();
-                          _fetchActiveCourses();
-                        },
-                        isCourseFree: widget.isCourseFree,
-                        courseDetailsModel: state.courseDetailsModel,
-                        lectureDetailsModel: state.lectureDetailsModel,
-                        questions: state.lectureDetailsModel?.questions ?? [],
-                      ),
+                      if (_withVideos)
+                        _VideosTab(
+                          courseId: widget.courseId,
+                          videos: videos,
+                          isCourseFree: widget.isCourseFree,
+                          courseDetailsModel: state.courseDetailsModel,
+                          lectureDetailsModel: state.lectureDetailsModel,
+                        ),
+                      if (_withQuizzes)
+                        _McqTab(
+                          courseId: widget.courseId,
+                          isCourseFree: widget.isCourseFree,
+                          courseDetailsModel: state.courseDetailsModel,
+                          lectureDetailsModel: state.lectureDetailsModel,
+                          questions: state.lectureDetailsModel?.questions ?? [],
+                        ),
                     ],
                   );
                 },
@@ -354,7 +367,6 @@ class _FilesTab extends StatelessWidget {
     required this.files,
     required this.courseId,
     required this.isCourseFree,
-    required this.refresh,
     this.courseDetailsModel,
     this.lectureDetailsModel,
   });
@@ -362,7 +374,6 @@ class _FilesTab extends StatelessWidget {
   final List<FileElement> files;
   final String courseId;
   final bool isCourseFree;
-  final void Function() refresh;
   final CourseDetailsModel? courseDetailsModel;
   final LectureDetailsModel? lectureDetailsModel;
 
@@ -411,178 +422,178 @@ class _FilesTab extends StatelessWidget {
                     : files;
                 // Lock state depends on the subscriptions: show the rows'
                 // shape until they are known.
+                if (shownFiles.isEmpty) {
+                  return const EmptyContentState(
+                    kind: EmptyContentKind.files,
+                    title: 'لا توجد ملفات في هذا الدرس',
+                    message: 'ستظهر الملفات هنا فور إضافتها',
+                  );
+                }
                 return state.getActiveCourses.isLoading
-                    ? ContentListSkeleton(count: min(shownFiles.length, 6))
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          refresh();
-                        },
-                        child: ListView.separated(
-                          physics: NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
-                          itemCount: shownFiles.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, i) {
-                            final url = shownFiles[i].fileUrl;
-                            final prefs = GetIt.I<PrefsRepository>();
-                            final isGuest =
-                                prefs.isGuest || prefs.token == null;
-                            final isLocked = isLectureFileLocked(
-                              file: shownFiles[i],
-                              courseId: courseId,
-                              isCourseFree: isCourseFree,
-                              isGuest: isGuest,
-                              activeCourseIds: state.activeCourses
-                                  .map((item) => item.id)
-                                  .whereType<String>(),
-                            );
-                            final filePath =
-                                myDownloadState.urlToFileReferences[url];
-                            final bool fileExist =
-                                !isLocked &&
-                                filePath != null &&
-                                (filePath.startsWith('secure-hls://') ||
-                                    File(filePath).existsSync());
-                            return ContentItem(
-                              itemColor: isLocked ? AppColors.greyDark : null,
-                              isExist: fileExist,
-                              fileUrl: url,
-                              isVideo: false,
-                              onTap: () {
-                                if (isLocked) {
-                                  showSubscribeToCourseDialog(
-                                    context,
+                    ? ContentGridSkeleton(count: min(shownFiles.length, 6))
+                    : AdaptiveContentList(
+                        physics: NeverScrollableScrollPhysics(),
+                        itemCount: shownFiles.length,
+                        itemBuilder: (_, i) {
+                          // Downloads are keyed by the file's id: protected
+                          // files come without a link.
+                          final url = shownFiles[i].downloadKey;
+                          final prefs = GetIt.I<PrefsRepository>();
+                          final isGuest = prefs.isGuest || prefs.token == null;
+                          final isLocked = isLectureFileLocked(
+                            file: shownFiles[i],
+                            courseId: courseId,
+                            isCourseFree: isCourseFree,
+                            isGuest: isGuest,
+                            activeCourseIds: state.activeCourses
+                                .map((item) => item.id)
+                                .whereType<String>(),
+                          );
+                          final filePath =
+                              myDownloadState.urlToFileReferences[url];
+                          final bool fileExist =
+                              !isLocked &&
+                              filePath != null &&
+                              (filePath.startsWith('secure-hls://') ||
+                                  File(filePath).existsSync());
+                          return ContentItem(
+                            itemColor: isLocked ? AppColors.greyDark : null,
+                            isExist: fileExist,
+                            fileUrl: url,
+                            isVideo: false,
+                            onTap: () {
+                              if (isLocked) {
+                                showSubscribeToCourseDialog(
+                                  context,
+                                  courseId: courseId,
+                                );
+                                return;
+                              }
+                              if (fileExist) {
+                                context.pushPage(
+                                  LectureViewer(
+                                    lecture: shownFiles[i],
+                                    filePath: filePath,
+                                  ),
+                                );
+                              } else if (canOpenLectureFileAsGuest(
+                                file: shownFiles[i],
+                                isCourseFree: isCourseFree,
+                                isGuest: isGuest,
+                              )) {
+                                context.pushPage(
+                                  LectureViewer(
+                                    lecture: shownFiles[i],
+                                    filePath: '',
+                                    fromNetwork: true,
+                                  ),
+                                );
+                              } else {
+                                BlocProvider.of<DownloadingMediaBloc>(
+                                  context,
+                                ).add(
+                                  DownloadFileEvent(
+                                    fileUrl: url,
+                                    fileType: 'file',
+                                    downloadUrl: shownFiles[i].fileUrl ?? '',
+                                    file: shownFiles[i],
+                                    fileName: shownFiles[i].fileName,
                                     courseId: courseId,
-                                  );
-                                  return;
-                                }
-                                if (fileExist) {
-                                  context.pushPage(
-                                    LectureViewer(
-                                      lecture: shownFiles[i],
-                                      filePath: filePath,
-                                    ),
-                                  );
-                                } else if (canOpenLectureFileAsGuest(
-                                  file: shownFiles[i],
-                                  isCourseFree: isCourseFree,
-                                  isGuest: isGuest,
-                                )) {
-                                  context.pushPage(
-                                    LectureViewer(
-                                      lecture: shownFiles[i],
-                                      filePath: url!,
-                                      fromNetwork: true,
-                                    ),
-                                  );
-                                } else {
-                                  BlocProvider.of<DownloadingMediaBloc>(
-                                    context,
-                                  ).add(
-                                    DownloadFileEvent(
-                                      fileUrl: url!,
-                                      fileType: 'file',
-                                      downloadUrl: url,
-                                      fileName: shownFiles[i].fileName,
-                                      courseId: courseId,
-                                      lectureId:
-                                          lectureDetailsModel?.lecture?.id,
-                                      courseDetailsModel: courseDetailsModel,
-                                      lectureDetailsModel: lectureDetailsModel,
-                                    ),
-                                  );
-                                }
+                                    lectureId: lectureDetailsModel?.lecture?.id,
+                                    courseDetailsModel: courseDetailsModel,
+                                    lectureDetailsModel: lectureDetailsModel,
+                                  ),
+                                );
+                              }
+                            },
+                            size: fileExist ? null : shownFiles[i].size,
+                            actions: [
+                              if (fileExist) ...{
+                                SvgPicture.asset(
+                                  AppAssets.iconDocument,
+                                  color: i % 2 == 0
+                                      ? Theme.of(context).colorScheme.primary
+                                      : AppColors.secondary,
+                                  height: 25,
+                                ),
                               },
-                              size: fileExist ? null : shownFiles[i].size,
-                              actions: [
-                                if (fileExist) ...{
-                                  SvgPicture.asset(
-                                    AppAssets.iconDocument,
-                                    color: i % 2 == 0
-                                        ? Theme.of(context).colorScheme.primary
-                                        : AppColors.secondary,
-                                    height: 25,
-                                  ),
-                                },
-                                if (isLocked) ...{
-                                  SvgPicture.asset(
-                                    AppAssets.iconLock,
-                                    color: isLocked
-                                        ? AppColors.greyDark
-                                        : i % 2 == 0
-                                        ? Theme.of(context).colorScheme.primary
-                                        : AppColors.secondary,
-                                    height: 25,
-                                  ),
-                                },
-                                if (!fileExist && !isGuest) ...{
-                                  downloadState.downloadingStatus[url] == true
-                                      ? Row(
-                                          spacing: 5,
-                                          children: [
-                                            SizedBox(
-                                              height: 30.r,
-                                              width: 30.r,
-                                              child: FittedBox(
-                                                child: ProgressIndicatorWidget(
-                                                  percent: downloadState
-                                                      .downloadingProcesses[url],
-                                                  backGroundColor:
-                                                      AppColors.greyNormal,
-                                                  textColor: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                                ),
-                                              ),
-                                            ),
-                                            IconButton(
-                                              onPressed: () {
-                                                if (isLocked) {
-                                                  showSubscribeToCourseDialog(
-                                                    context,
-                                                    courseId: courseId,
-                                                  );
-                                                  return;
-                                                }
-                                                BlocProvider.of<
-                                                      DownloadingMediaBloc
-                                                    >(context)
-                                                    .add(
-                                                      CancelDownloadEvent(
-                                                        fileUrl: url!,
-                                                        fileType: 'file',
-                                                        fileName: shownFiles[i]
-                                                            .fileName,
-                                                      ),
-                                                    );
-                                              },
-                                              icon: Icon(
-                                                Icons.cancel_outlined,
-                                                color:
-                                                    context.colorScheme.primary,
-                                              ),
-                                            ),
-                                          ],
-                                        )
-                                      : SvgPicture.asset(
-                                          AppAssets.iconDownload2,
-                                          color: isLocked
-                                              ? AppColors.greyDark
-                                              : i % 2 == 0
-                                              ? Theme.of(
+                              if (isLocked) ...{
+                                SvgPicture.asset(
+                                  AppAssets.iconLock,
+                                  color: isLocked
+                                      ? AppColors.greyDark
+                                      : i % 2 == 0
+                                      ? Theme.of(context).colorScheme.primary
+                                      : AppColors.secondary,
+                                  height: 25,
+                                ),
+                              },
+                              if (!fileExist && !isGuest) ...{
+                                downloadState.downloadingStatus[url] == true
+                                    ? Row(
+                                        spacing: 5,
+                                        children: [
+                                          SizedBox(
+                                            height: 30.r,
+                                            width: 30.r,
+                                            child: FittedBox(
+                                              child: ProgressIndicatorWidget(
+                                                percent: downloadState
+                                                    .downloadingProcesses[url],
+                                                backGroundColor:
+                                                    AppColors.greyNormal,
+                                                textColor: Theme.of(
                                                   context,
-                                                ).colorScheme.primary
-                                              : AppColors.secondary,
-                                          height: 25,
-                                        ),
-                                },
-                              ],
-                              title: shownFiles[i].fileName ?? '',
-                              index: i,
-                            );
-                          },
-                        ),
+                                                ).colorScheme.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          IconButton(
+                                            onPressed: () {
+                                              if (isLocked) {
+                                                showSubscribeToCourseDialog(
+                                                  context,
+                                                  courseId: courseId,
+                                                );
+                                                return;
+                                              }
+                                              BlocProvider.of<
+                                                    DownloadingMediaBloc
+                                                  >(context)
+                                                  .add(
+                                                    CancelDownloadEvent(
+                                                      fileUrl: url,
+                                                      fileType: 'file',
+                                                      fileName: shownFiles[i]
+                                                          .fileName,
+                                                    ),
+                                                  );
+                                            },
+                                            icon: Icon(
+                                              Icons.cancel_outlined,
+                                              color:
+                                                  context.colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : SvgPicture.asset(
+                                        AppAssets.iconDownload2,
+                                        color: isLocked
+                                            ? AppColors.greyDark
+                                            : i % 2 == 0
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.primary
+                                            : AppColors.secondary,
+                                        height: 25,
+                                      ),
+                              },
+                            ],
+                            title: shownFiles[i].fileName ?? '',
+                            index: i,
+                          );
+                        },
                       );
               },
             );
@@ -598,7 +609,6 @@ class _VideosTab extends StatelessWidget {
     required this.videos,
     required this.courseId,
     required this.isCourseFree,
-    required this.refresh,
     this.courseDetailsModel,
     this.lectureDetailsModel,
   });
@@ -606,7 +616,6 @@ class _VideosTab extends StatelessWidget {
   final String courseId;
   final List<Video> videos;
   final bool isCourseFree;
-  final void Function() refresh;
   final CourseDetailsModel? courseDetailsModel;
   final LectureDetailsModel? lectureDetailsModel;
 
@@ -653,220 +662,216 @@ class _VideosTab extends StatelessWidget {
                           )
                           .toList()
                     : videos;
+                if (shownVideos.isEmpty) {
+                  return const EmptyContentState(
+                    kind: EmptyContentKind.videos,
+                    title: 'لا توجد فيديوهات في هذا الدرس',
+                    message: 'ستظهر الفيديوهات هنا فور إضافتها',
+                  );
+                }
                 return state.getActiveCourses.isLoading
-                    ? ContentListSkeleton(count: min(shownVideos.length, 6))
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          refresh();
-                        },
-                        child: ListView.separated(
-                          physics: NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
-                          itemCount: shownVideos.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, i) {
-                            final url = shownVideos[i].id;
-                            final canDownload =
-                                shownVideos[i].offlineDownloadEnabled ?? true;
-                            final prefs = GetIt.I<PrefsRepository>();
-                            final isGuest =
-                                prefs.isGuest || prefs.token == null;
-                            final isFree =
-                                isCourseFree ||
-                                (shownVideos[i].isFree ?? false);
-                            print(myDownloadState.urlToFileReferences);
-                            bool isLocked =
-                                url == null ||
-                                shownVideos[i].locked == true ||
-                                (isGuest
-                                    ? !(shownVideos[i].isFree ?? false)
-                                    : (!isFree &&
-                                          !state.activeCourses.any(
-                                            (item) => item.id == courseId,
-                                          )));
-                            bool videoExist =
-                                !isLocked &&
-                                myDownloadState.urlToFileReferences[url] !=
-                                    null;
-                            return ContentItem(
-                              itemColor: isLocked ? AppColors.greyDark : null,
-                              isExist: videoExist,
-                              fileUrl: url,
-                              isVideo: true,
-                              // size: videoExist ? null : shownVideos[i].videoSize,
-                              onTap: () {
-                                if (isLocked) {
-                                  showSubscribeToCourseDialog(
-                                    context,
+                    ? ContentGridSkeleton(count: min(shownVideos.length, 6))
+                    : ListView.separated(
+                        physics: NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: shownVideos.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, i) {
+                          final url = shownVideos[i].id;
+                          final canDownload =
+                              shownVideos[i].offlineDownloadEnabled ?? true;
+                          final prefs = GetIt.I<PrefsRepository>();
+                          final isGuest = prefs.isGuest || prefs.token == null;
+                          final isFree =
+                              isCourseFree || (shownVideos[i].isFree ?? false);
+                          print(myDownloadState.urlToFileReferences);
+                          bool isLocked =
+                              url == null ||
+                              shownVideos[i].locked == true ||
+                              (isGuest
+                                  ? !(shownVideos[i].isFree ?? false)
+                                  : (!isFree &&
+                                        !state.activeCourses.any(
+                                          (item) => item.id == courseId,
+                                        )));
+                          bool videoExist =
+                              !isLocked &&
+                              myDownloadState.urlToFileReferences[url] != null;
+                          return ContentItem(
+                            itemColor: isLocked ? AppColors.greyDark : null,
+                            isExist: videoExist,
+                            fileUrl: url,
+                            isVideo: true,
+                            durationSeconds: shownVideos[i].durationSeconds,
+                            // size: videoExist ? null : shownVideos[i].videoSize,
+                            onTap: () {
+                              if (isLocked) {
+                                showSubscribeToCourseDialog(
+                                  context,
+                                  courseId: courseId,
+                                );
+                                return;
+                              }
+                              if (downloadState.downloadingStatus[url] ==
+                                  true) {
+                                return;
+                              }
+                              if (videoExist) {
+                                context.pushPage(
+                                  VideoDetailsScreen(
+                                    video: shownVideos[i],
                                     courseId: courseId,
-                                  );
-                                  return;
-                                }
-                                if (downloadState.downloadingStatus[url] ==
-                                    true) {
-                                  return;
-                                }
-                                if (videoExist) {
-                                  context.pushPage(
-                                    VideoDetailsScreen(
-                                      video: shownVideos[i],
-                                      courseId: courseId,
-                                      fromNetwork: false,
-                                      isFree: shownVideos[i].isFree ?? false,
-                                      courseDetailsModel: courseDetailsModel,
-                                      lectureDetailsModel: lectureDetailsModel,
-                                      teacher: BlocProvider.of<CoursesBloc>(
-                                        context,
-                                        listen: false,
-                                      ).state.lectureDetailsModel!.teacher,
-                                    ),
-                                  );
-                                } else {
-                                  showVideoQualityDialog(
-                                    context,
-                                    toDownload: false,
-                                    videoId: shownVideos[i].id!,
-
-                                    onChooseQuality: (context, quality) {
-                                      context.pushPage(
-                                        VideoDetailsScreen(
-                                          video: shownVideos[i],
-                                          courseId: courseId,
-                                          quality: quality,
-                                          fromNetwork: !videoExist,
-                                          isFree:
-                                              shownVideos[i].isFree ?? false,
-                                          courseDetailsModel:
-                                              courseDetailsModel,
-                                          lectureDetailsModel:
-                                              lectureDetailsModel,
-                                          teacher: BlocProvider.of<CoursesBloc>(
-                                            context,
-                                            listen: false,
-                                          ).state.lectureDetailsModel!.teacher,
-                                        ),
-                                      );
-                                    },
-                                  );
-                                }
-                              },
-                              actions: [
-                                // Only a video the student can watch can be
-                                // marked as studied.
-                                if (!isLocked) VideoStudiedToggle(videoId: url),
-                                // No separate play icon: tapping the card plays
-                                // (online, or offline when downloaded).
-                                if (isLocked) ...{
-                                  SvgPicture.asset(
-                                    AppAssets.iconLock,
-                                    color: isLocked
-                                        ? AppColors.greyDark
-                                        : i % 2 == 0
-                                        ? Theme.of(context).colorScheme.primary
-                                        : AppColors.secondary,
-                                    height: 25,
+                                    fromNetwork: false,
+                                    isFree: shownVideos[i].isFree ?? false,
+                                    courseDetailsModel: courseDetailsModel,
+                                    lectureDetailsModel: lectureDetailsModel,
+                                    teacher: BlocProvider.of<CoursesBloc>(
+                                      context,
+                                      listen: false,
+                                    ).state.lectureDetailsModel!.teacher,
                                   ),
-                                },
-                                if (!isGuest && !videoExist && canDownload) ...{
-                                  downloadState.downloadingStatus[url] == true
-                                      ? Row(
-                                          spacing: 5,
-                                          children: [
-                                            SizedBox(
-                                              height: 30.r,
-                                              width: 30.r,
-                                              child: FittedBox(
-                                                child: ProgressIndicatorWidget(
-                                                  percent: downloadState
-                                                      .downloadingProcesses[url],
-                                                  backGroundColor:
-                                                      AppColors.greyNormal,
-                                                  textColor: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                                ),
+                                );
+                              } else {
+                                showVideoQualityDialog(
+                                  context,
+                                  toDownload: false,
+                                  videoId: shownVideos[i].id!,
+
+                                  onChooseQuality: (context, quality) {
+                                    context.pushPage(
+                                      VideoDetailsScreen(
+                                        video: shownVideos[i],
+                                        courseId: courseId,
+                                        quality: quality,
+                                        fromNetwork: !videoExist,
+                                        isFree: shownVideos[i].isFree ?? false,
+                                        courseDetailsModel: courseDetailsModel,
+                                        lectureDetailsModel:
+                                            lectureDetailsModel,
+                                        teacher: BlocProvider.of<CoursesBloc>(
+                                          context,
+                                          listen: false,
+                                        ).state.lectureDetailsModel!.teacher,
+                                      ),
+                                    );
+                                  },
+                                );
+                              }
+                            },
+                            actions: [
+                              // Only a video the student can watch can be
+                              // marked as studied.
+                              if (!isLocked) VideoStudiedToggle(videoId: url),
+                              // No separate play icon: tapping the card plays
+                              // (online, or offline when downloaded).
+                              if (isLocked) ...{
+                                SvgPicture.asset(
+                                  AppAssets.iconLock,
+                                  color: isLocked
+                                      ? AppColors.greyDark
+                                      : i % 2 == 0
+                                      ? Theme.of(context).colorScheme.primary
+                                      : AppColors.secondary,
+                                  height: 25,
+                                ),
+                              },
+                              if (!isGuest && !videoExist && canDownload) ...{
+                                downloadState.downloadingStatus[url] == true
+                                    ? Row(
+                                        spacing: 5,
+                                        children: [
+                                          SizedBox(
+                                            height: 30.r,
+                                            width: 30.r,
+                                            child: FittedBox(
+                                              child: ProgressIndicatorWidget(
+                                                percent: downloadState
+                                                    .downloadingProcesses[url],
+                                                backGroundColor:
+                                                    AppColors.greyNormal,
+                                                textColor: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
                                               ),
                                             ),
-                                            IconButton(
-                                              onPressed: () {
-                                                BlocProvider.of<
-                                                      DownloadingMediaBloc
-                                                    >(context)
-                                                    .add(
-                                                      CancelDownloadEvent(
-                                                        fileUrl: url!,
-                                                        fileType: 'video',
-                                                        fileName: shownVideos[i]
-                                                            .videoName,
-                                                      ),
-                                                    );
-                                              },
-                                              icon: Icon(
-                                                Icons.cancel_outlined,
-                                                color:
-                                                    context.colorScheme.primary,
-                                              ),
-                                            ),
-                                          ],
-                                        )
-                                      : InkWell(
-                                          onTap: () {
-                                            if (isLocked) {
-                                              showSubscribeToCourseDialog(
-                                                context,
-                                                courseId: courseId,
-                                              );
-                                              return;
-                                            }
-                                            showVideoQualityDialog(
-                                              context,
-                                              videoId: shownVideos[i].id!,
-                                              toDownload: true,
-                                              onChooseQuality: (context, quality) {
-                                                BlocProvider.of<
-                                                      DownloadingMediaBloc
-                                                    >(context)
-                                                    .add(
-                                                      DownloadFileEvent(
-                                                        fileUrl: url,
-                                                        downloadUrl: url,
-                                                        quality: quality,
-                                                        fileType: 'video',
-                                                        fileName: shownVideos[i]
-                                                            .videoName,
-                                                        courseId: courseId,
-                                                        lectureId:
-                                                            shownVideos[i]
-                                                                .lectureId,
-                                                        courseDetailsModel:
-                                                            courseDetailsModel,
-                                                        lectureDetailsModel:
-                                                            lectureDetailsModel,
-                                                      ),
-                                                    );
-                                              },
-                                            );
-                                          },
-                                          child: SvgPicture.asset(
-                                            AppAssets.iconDownload2,
-                                            color: isLocked
-                                                ? AppColors.greyDark
-                                                : i % 2 == 0
-                                                ? Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary
-                                                : AppColors.secondary,
-                                            height: 25,
                                           ),
+                                          IconButton(
+                                            onPressed: () {
+                                              BlocProvider.of<
+                                                    DownloadingMediaBloc
+                                                  >(context)
+                                                  .add(
+                                                    CancelDownloadEvent(
+                                                      fileUrl: url!,
+                                                      fileType: 'video',
+                                                      fileName: shownVideos[i]
+                                                          .videoName,
+                                                    ),
+                                                  );
+                                            },
+                                            icon: Icon(
+                                              Icons.cancel_outlined,
+                                              color:
+                                                  context.colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : InkWell(
+                                        onTap: () {
+                                          if (isLocked) {
+                                            showSubscribeToCourseDialog(
+                                              context,
+                                              courseId: courseId,
+                                            );
+                                            return;
+                                          }
+                                          showVideoQualityDialog(
+                                            context,
+                                            videoId: shownVideos[i].id!,
+                                            toDownload: true,
+                                            onChooseQuality: (context, quality) {
+                                              BlocProvider.of<
+                                                    DownloadingMediaBloc
+                                                  >(context)
+                                                  .add(
+                                                    DownloadFileEvent(
+                                                      fileUrl: url,
+                                                      downloadUrl: url,
+                                                      quality: quality,
+                                                      fileType: 'video',
+                                                      fileName: shownVideos[i]
+                                                          .videoName,
+                                                      courseId: courseId,
+                                                      lectureId: shownVideos[i]
+                                                          .lectureId,
+                                                      courseDetailsModel:
+                                                          courseDetailsModel,
+                                                      lectureDetailsModel:
+                                                          lectureDetailsModel,
+                                                    ),
+                                                  );
+                                            },
+                                          );
+                                        },
+                                        child: SvgPicture.asset(
+                                          AppAssets.iconDownload2,
+                                          color: isLocked
+                                              ? AppColors.greyDark
+                                              : i % 2 == 0
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primary
+                                              : AppColors.secondary,
+                                          height: 25,
                                         ),
-                                },
-                              ],
-                              title: shownVideos[i].videoName ?? '',
-                              index: i,
-                            );
-                          },
-                        ),
+                                      ),
+                              },
+                            ],
+                            title: shownVideos[i].videoName ?? '',
+                            index: i,
+                          );
+                        },
                       );
               },
             );
@@ -882,7 +887,6 @@ class _McqTab extends StatelessWidget {
     required this.questions,
     required this.courseId,
     required this.isCourseFree,
-    required this.refresh,
     this.courseDetailsModel,
     this.lectureDetailsModel,
   });
@@ -890,7 +894,6 @@ class _McqTab extends StatelessWidget {
   final String courseId;
   final List<QuestionModel> questions;
   final bool isCourseFree;
-  final void Function() refresh;
   final CourseDetailsModel? courseDetailsModel;
   final LectureDetailsModel? lectureDetailsModel;
 
@@ -925,83 +928,76 @@ class _McqTab extends StatelessWidget {
     final questions = lockedAsPaid ? const <QuestionModel>[] : this.questions;
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: RefreshIndicator(
-        onRefresh: () async {
-          refresh();
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SvgPicture.asset(
-              AppAssets.iconQuiz,
-              height: 100,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SvgPicture.asset(
+            AppAssets.iconQuiz,
+            height: 100,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          Text(
+            '${questions.length} سؤال',
+            style: GoogleFonts.cairo(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.primary,
             ),
-            Text(
-              '${questions.length} سؤال',
-              style: GoogleFonts.cairo(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (questions.isNotEmpty) ...{
-              15.verticalSpace,
-              BlocBuilder<MyDownloadsBloc, MyDownloadsState>(
-                builder: (context, state) {
-                  bool allDownloaded = true;
-                  for (var item in questions) {
-                    final url = item.imageUrl;
-                    if (url != null && state.urlToFileReferences[url] == null) {
-                      allDownloaded = false;
-                      break;
-                    }
+            textAlign: TextAlign.center,
+          ),
+          if (questions.isNotEmpty) ...{
+            15.verticalSpace,
+            BlocBuilder<MyDownloadsBloc, MyDownloadsState>(
+              builder: (context, state) {
+                bool allDownloaded = true;
+                for (var item in questions) {
+                  final url = item.imageUrl;
+                  if (url != null && state.urlToFileReferences[url] == null) {
+                    allDownloaded = false;
+                    break;
                   }
-                  return allDownloaded
-                      ? SizedBox.shrink()
-                      : BlocConsumer<
-                          DownloadingMediaBloc,
-                          DownloadingMediaState
-                        >(
-                          listenWhen: (p, c) =>
-                              p.currentDownloadingImagesTasks !=
-                                  c.currentDownloadingImagesTasks &&
-                              c.currentDownloadingImagesTasks == 0,
-                          listener: (context, state) {
-                            showMessage("اكتمل التحميل");
-                          },
-                          builder: (context, state) {
-                            return CoursatyPrimaryButton(
-                              isLoading:
-                                  state.currentDownloadingImagesTasks > 0,
-                              label: "تحميل الأتمتات",
-                              onPressed: () {
-                                if (GetIt.I<PrefsRepository>().isGuest) {
-                                  showGuestContentDialog(context);
-                                  return;
-                                }
-                                if (!isCourseFree &&
-                                    !context
-                                        .read<HomeBloc>()
-                                        .state
-                                        .activeCourses
-                                        .any((item) => item.id == courseId)) {
-                                  showSubscribeToCourseDialog(
-                                    context,
-                                    courseId: courseId,
-                                  );
-                                  return;
-                                }
-                                _download(context);
-                              },
-                            );
-                          },
-                        );
-                },
-              ),
-              15.verticalSpace,
-              ElevatedButton(
+                }
+                return allDownloaded
+                    ? SizedBox.shrink()
+                    : BlocConsumer<DownloadingMediaBloc, DownloadingMediaState>(
+                        listenWhen: (p, c) =>
+                            p.currentDownloadingImagesTasks !=
+                                c.currentDownloadingImagesTasks &&
+                            c.currentDownloadingImagesTasks == 0,
+                        listener: (context, state) {
+                          showMessage("اكتمل التحميل");
+                        },
+                        builder: (context, state) {
+                          return CoursatyPrimaryButton(
+                            isLoading: state.currentDownloadingImagesTasks > 0,
+                            label: "تحميل الأتمتات",
+                            onPressed: () {
+                              if (GetIt.I<PrefsRepository>().isGuest) {
+                                showGuestContentDialog(context);
+                                return;
+                              }
+                              if (!isCourseFree &&
+                                  !context
+                                      .read<HomeBloc>()
+                                      .state
+                                      .activeCourses
+                                      .any((item) => item.id == courseId)) {
+                                showSubscribeToCourseDialog(
+                                  context,
+                                  courseId: courseId,
+                                );
+                                return;
+                              }
+                              _download(context);
+                            },
+                          );
+                        },
+                      );
+              },
+            ),
+            15.verticalSpace,
+            AppPressScale(
+              child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   shape: RoundedRectangleBorder(
@@ -1010,6 +1006,7 @@ class _McqTab extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 onPressed: () {
+                  AppHaptics.lightTap();
                   if (GetIt.I<PrefsRepository>().isGuest) {
                     showGuestContentDialog(context);
                     return;
@@ -1036,9 +1033,9 @@ class _McqTab extends StatelessWidget {
                   ),
                 ),
               ),
-            },
-          ],
-        ),
+            ),
+          },
+        ],
       ),
     );
   }

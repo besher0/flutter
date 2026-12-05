@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/platform/app_layout.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'home_sizes.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 
 /// Compact teacher item for horizontal list: circular avatar + name.
@@ -21,52 +23,69 @@ class TeacherAvatarName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(34.5),
-              child: CachedNetworkImage(
-                imageUrl: imageUrl,
-                width: 69,
-                height: 69,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => const ImageSkeleton(
-                  width: 69,
-                  height: 69,
-                  shape: BoxShape.circle,
-                ),
-                errorWidget: (_, __, ___) => Container(
-                  width: 69,
-                  height: 69,
-                  color: AppColors.primaryLightTrack,
-                  child: Icon(
-                    Icons.person,
-                    color: AppColors.greyNormal,
-                    size: 32,
+    final size = HomeSizes.teacherAvatar;
+    final scheme = Theme.of(context).colorScheme;
+    final large = AppLayout.isLargeScreen;
+    final photo = ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: (_, _) =>
+            ImageSkeleton(width: size, height: size, shape: BoxShape.circle),
+        errorWidget: (_, _, _) => Container(
+          width: size,
+          height: size,
+          color: AppColors.primaryLightTrack,
+          child: Icon(
+            Icons.person,
+            color: AppColors.greyNormal,
+            size: size * 0.46,
+          ),
+        ),
+      ),
+    );
+    return MouseRegion(
+      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: HomeSizes.teacherItemWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Big screens: a thin ring around the photo, so the larger
+              // circle reads as a profile and not a cut-out picture.
+              if (large)
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.28),
+                      width: 2,
+                    ),
                   ),
+                  child: photo,
+                )
+              else
+                photo,
+              SizedBox(height: large ? 10 : 8),
+              Text(
+                name,
+                style: GoogleFonts.cairo(
+                  fontSize: HomeSizes.teacherName,
+                  fontWeight: large ? FontWeight.w600 : FontWeight.w400,
+                  color: scheme.primary,
+                  height: 1.4,
                 ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              name,
-
-              style: GoogleFonts.cairo(
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: Theme.of(context).colorScheme.primary,
-                height: 1.4,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

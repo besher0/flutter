@@ -8,6 +8,7 @@ import 'package:coursaty_student_and_teacher/features/course_content_management/
 import 'package:coursaty_student_and_teacher/features/course_content_management/domain/usecases/upsert_video_segment_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/domain/usecases/upsert_video_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart';
+import 'video_upload_origin.dart';
 import 'package:dio/dio.dart' hide Headers;
 import 'package:flutter/cupertino.dart';
 import 'package:http/io_client.dart';
@@ -84,6 +85,16 @@ class CourseContentManagementBloc
 
   late final Directory directory;
   UpsertVideoParams? upsertVideoParams;
+
+  /// The page the running upload belongs to (set by that page when it
+  /// starts the upload); see [hasActiveVideoUpload].
+  VideoUploadOrigin? uploadOrigin;
+
+  /// A video file is being uploaded, or paused mid-upload.
+  bool get hasActiveVideoUpload {
+    final path = state.currentlyUploadingFile?.path;
+    return path != null && state.uploadingProgress.containsKey(path);
+  }
 
   final GetAllowedSubjectsUsecase getAllowedSubjectsUsecase;
   final UpsertCourseUsecase upsertCourseUsecase;
@@ -372,6 +383,7 @@ class CourseContentManagementBloc
     final file = state.currentlyUploadingFile;
     if (file == null) return null;
     cancelVideoUpload(video: file);
+    uploadOrigin = null;
     final progresses = Map.of(state.uploadingProgress)..remove(file.path);
     emit(
       state.copyWith(
@@ -448,6 +460,7 @@ class CourseContentManagementBloc
             tuscInitResponse.remove(uploadedPath);
           }
           upsertVideoParams = null;
+          uploadOrigin = null;
           emit(
             state.copyWith(
               upsertLecture: Status.loaded,
@@ -482,7 +495,10 @@ class CourseContentManagementBloc
     }
     final progresses = Map.of(state.uploadingProgress);
     final previous = state.currentlyUploadingFile?.path;
-    if (previous != null) progresses.remove(previous);
+    if (previous != null) {
+      progresses.remove(previous);
+      uploadOrigin = null;
+    }
     emit(
       state.copyWith(
         currentlyUploadingFile: event.file,

@@ -48,6 +48,7 @@ import '../../features/norifications/presentation/screens/teacher_notifications_
 import '../../services/check_device_root_service.dart';
 import '../../splash_screen.dart';
 import 'error_screen.dart';
+import '../../features/home/presentation/widgets/desktop_shell.dart';
 
 class GRouter {
   static GoRouter get router => _router;
@@ -364,8 +365,29 @@ class GRouter {
     required Widget child,
     required GoRouterState state,
   }) {
-    return MaterialPage<T>(child: child, key: state.pageKey);
+    // Desktop: every page but the start, sign-in/up and home keeps the
+    // sidebar beside it (the home screen draws its own).
+    final location = state.matchedLocation;
+    // Some carry a parameter (`/signup/false`).
+    final framed = !_unframedRoutes.any(
+      (route) =>
+          location == route || (route != '/' && location.startsWith('$route/')),
+    );
+    return MaterialPage<T>(
+      child: framed ? DesktopSidebarFrame(child: child) : child,
+      key: state.pageKey,
+    );
   }
+
+  static final _unframedRoutes = {
+    _config.applicationRoutes.splash,
+    _config.applicationRoutes.onboarding,
+    _config.applicationRoutes.login,
+    _config.applicationRoutes.signup,
+    _config.applicationRoutes.signupSuccess,
+    _config.applicationRoutes.home,
+    _config.applicationRoutes.blockedAccount,
+  };
 
   static bool _requiresAuthentication(String location) {
     const protectedRoutes = [

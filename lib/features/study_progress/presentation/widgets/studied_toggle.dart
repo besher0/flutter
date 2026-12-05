@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/platform/lesson_content_policy.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/study_progress_store.dart';
 import '../../../../app/widgets/interaction/app_pressable.dart';
@@ -47,6 +48,8 @@ class LectureStudiedBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Windows students have no videos, so nothing is "studied" there.
+    if (!LessonContentPolicy.videosAvailable) return const SizedBox.shrink();
     final store = StudyProgressStore.instance;
     return ListenableBuilder(
       listenable: store,
@@ -65,6 +68,8 @@ class LectureStudyProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Windows students have no videos, so nothing is "studied" there.
+    if (!LessonContentPolicy.videosAvailable) return const SizedBox.shrink();
     final store = StudyProgressStore.instance;
     return ListenableBuilder(
       listenable: store,

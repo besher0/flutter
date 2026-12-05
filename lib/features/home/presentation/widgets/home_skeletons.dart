@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'home_sizes.dart';
+import '../../../../core/platform/app_layout.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../app/widgets/skeleton/skeleton.dart';
@@ -11,14 +13,15 @@ import '../../../sales_points/presentation/widgets/sales_point_skeletons.dart';
 
 /// Bones of one `SectionCard` (220 wide, image + title + chips).
 class SectionCardSkeleton extends StatelessWidget {
-  const SectionCardSkeleton({super.key, this.height = 200});
+  const SectionCardSkeleton({super.key, this.height});
 
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
+    final height = this.height ?? HomeSizes.sectionCardHeight;
     return SkeletonCard(
-      width: 220,
+      width: HomeSizes.sectionCardWidth,
       height: height,
       padding: const EdgeInsets.all(10),
       child: Column(
@@ -53,14 +56,14 @@ class TeacherAvatarSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
-      width: 72,
+    return SizedBox(
+      width: HomeSizes.teacherItemWidth,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SkeletonAvatar(size: 69),
-          SizedBox(height: 8),
-          SkeletonText(fontSize: 14, width: 56),
+          SkeletonAvatar(size: HomeSizes.teacherAvatar),
+          const SizedBox(height: 8),
+          SkeletonText(fontSize: HomeSizes.teacherName, width: 56),
         ],
       ),
     );
@@ -148,14 +151,17 @@ class HomeContentSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desktop = AppLayout.isLargeScreen;
     Widget horizontalCards() => SizedBox(
-      height: 200,
+      height: HomeSizes.sectionCardHeight,
       child: ListView.separated(
         primary: false,
         physics: const NeverScrollableScrollPhysics(),
         scrollDirection: Axis.horizontal,
-        itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: 20),
+        // Enough to fill a wide desktop window as well as a phone.
+        itemCount: desktop ? 8 : 3,
+        separatorBuilder: (_, _) =>
+            SizedBox(width: HomeSizes.sectionCardSpacing),
         itemBuilder: (_, _) => const SectionCardSkeleton(),
       ),
     );
@@ -163,17 +169,26 @@ class HomeContentSkeleton extends StatelessWidget {
     return AppShimmer(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.symmetric(horizontal: HomeSizes.pagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             10.verticalSpace,
-            // BannerCarousel: 16:8.5 page with 8 side padding, then dots.
-            AspectRatio(
-              aspectRatio: 16 / 8.5,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: SkeletonBox(borderRadius: BorderRadius.circular(12)),
+            // BannerCarousel: 16:8.5 page with 8 side padding, then dots;
+            // on desktop at most 760 wide and centred, like the banner (the
+            // full-width block was taller than the window).
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: desktop ? 760 : double.infinity,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 8.5,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: SkeletonBox(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -190,20 +205,21 @@ class HomeContentSkeleton extends StatelessWidget {
             const SectionHeaderSkeleton(titleWidth: 70),
             const SizedBox(height: 12),
             SizedBox(
-              height: 130,
+              height: HomeSizes.teacherRowHeight,
               child: ListView.separated(
                 primary: false,
                 physics: const NeverScrollableScrollPhysics(),
                 scrollDirection: Axis.horizontal,
-                itemCount: 6,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemCount: desktop ? 14 : 6,
+                separatorBuilder: (_, _) =>
+                    SizedBox(width: HomeSizes.teacherSpacing),
                 itemBuilder: (_, _) => const TeacherAvatarSkeleton(),
               ),
             ),
             const SectionHeaderSkeleton(titleWidth: 60),
             const SizedBox(height: 12),
             horizontalCards(),
-            const SizedBox(height: 24),
+            SizedBox(height: HomeSizes.sectionGap),
             const SectionHeaderSkeleton(titleWidth: 70),
             const SizedBox(height: 12),
             horizontalCards(),
@@ -231,7 +247,9 @@ class HomeSalesPointsSkeleton extends StatelessWidget {
             height: 140,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: SalesPointCardSkeleton(width: 1.sw - 40),
+              child: SalesPointCardSkeleton(
+                width: AppLayout.listCardWidth(1.sw - 40),
+              ),
             ),
           ),
         ],
