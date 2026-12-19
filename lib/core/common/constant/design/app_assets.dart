@@ -23,6 +23,7 @@ abstract final class AppAssets {
   static const String iconMagnifyingGlass = '$assetsIcons/magnifying_glass.svg';
   static const String iconDocument = '$assetsIcons/document.svg';
   static const String iconLayers = '$assetsIcons/layers.svg';
+  static const String iconBundle = '$assetsIcons/bundle.svg';
   static const String iconHome = '$assetsIcons/home.svg';
   static const String iconLock = '$assetsIcons/lock.svg';
   static const String iconDownload2 = '$assetsIcons/download2.svg';

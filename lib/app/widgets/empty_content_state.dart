@@ -8,7 +8,7 @@ import '../../core/platform/app_layout.dart';
 import '../../core/theme/app_colors.dart';
 
 /// What a list is empty of; picks the drawing.
-enum EmptyContentKind { lessons, files, videos }
+enum EmptyContentKind { lessons, files, videos, bundles }
 
 /// An empty course or lesson tab: a drawing in Coursaty's colours (teal,
 /// amber sparkles), a title and an optional line under it.
@@ -159,6 +159,16 @@ String emptyContentSvg(
 <rect x="56" y="108" width="30" height="5" rx="2.5" fill="$a"/>
 <circle cx="86" cy="110.5" r="6" fill="$a" stroke="$s" stroke-width="2.5"/>
 <path d="M88 122 L82 134 M112 122 L118 134" stroke="$p" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>''',
+    // A gift box: teal box and lid, an amber ribbon and bow.
+    EmptyContentKind.bundles =>
+      '''
+<rect x="56" y="74" width="88" height="56" rx="9" fill="$s" stroke="$p" stroke-width="3"/>
+<rect x="48" y="58" width="104" height="20" rx="7" fill="$s" stroke="$p" stroke-width="3"/>
+<rect x="93" y="59.5" width="14" height="69" fill="$a"/>
+<path d="M56 78 H144" stroke="$p" stroke-width="3"/>
+<path d="M100 58 C93 42 75 40 78 51 C80 58 92 59 100 58 Z" fill="$a" fill-opacity="0.25" stroke="$a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 58 C107 42 125 40 122 51 C120 58 108 59 100 58 Z" fill="$a" fill-opacity="0.25" stroke="$a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M66 96 H84 M66 108 H80 M116 96 H134 M120 108 H134" fill="none" stroke="$p" stroke-opacity="0.30" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.5 7"/>''',
   };
 
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160">'

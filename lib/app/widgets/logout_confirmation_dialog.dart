@@ -3,6 +3,7 @@ import 'package:coursaty_student_and_teacher/core/routes/router.dart';
 import 'package:coursaty_student_and_teacher/core/storage/prefs_repository.dart';
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/norifications/presentation/bloc/notifications_bloc.dart';
@@ -152,4 +153,5 @@ void clearAllBlocs() {
   GetIt.I<AppBloc>().add(ClearAppState());
   GetIt.I<DownloadingMediaBloc>().add(ClearState());
   GetIt.I<CourseContentManagementBloc>().add(ClearContentManagementState());
+  GetIt.I<BundlesBloc>().add(ClearBundlesState());
 }

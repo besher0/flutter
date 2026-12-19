@@ -29,6 +29,7 @@ class _ApplicationRoutes {
   final String selectSubject = '/select_subject';
   final String changeUniversity = '/change_university';
   final String courseDetails = '/course_details';
+  final String bundleDetails = '/bundle_details';
   final String teacherCourseDetails = '/teacher_course_details';
   final String lectureDetails = '/lecture_details';
   final String lectureDetailsForTeacher = '/lecture_details_for_teacher';

@@ -88,6 +88,14 @@ abstract class EndPoints {
   static final getCourseInterests = 'students/me/course-interests'.noScope;
   static final createSubscriptionRequestWithReceipt =
       'financials/subscription-requests/with-receipt'.noScope;
+
+  /// Bundles (باقات): the college's visible bundles, one bundle, the
+  /// student's bundles, and a bundle's Sham Cash receipt.
+  static final bundles = 'bundles'.noScope;
+  static String bundleDetails(String id) => 'bundles/$id'.noScope;
+  static final myBundles = 'bundles/me/subscriptions'.noScope;
+  static final createBundleRequestWithReceipt =
+      'financials/bundle-requests/with-receipt'.noScope;
   static final createVideo = 'videos'.lecturesScope;
   static final initTusEp = 'tus/init'.uploadsVideosScope;
   static final completeTusEp = 'tus/complete'.uploadsVideosScope;
@@ -222,6 +230,12 @@ abstract class EndPoints {
 
   static String getOfflineLicensePublicKey() {
     return 'videos/offline-license/public-key'.noScope;
+  }
+
+  /// Current content version of downloaded videos (raised when a teacher
+  /// replaces a video's file; the video keeps its id).
+  static String videoContentVersions() {
+    return 'videos/content-versions'.noScope;
   }
 
   static String getCourseStatistics({required String id}) {

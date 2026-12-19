@@ -230,6 +230,35 @@ class VideoAccessService {
     }
   }
 
+  /// The server's content version of each video in [videoIds]. A teacher who
+  /// replaces a video's file keeps its id but raises this version, so a
+  /// download with a lower one is out of date. Ids of videos that no longer
+  /// exist come back in `deleted`.
+  Future<({Map<String, int> versions, Set<String> deleted})>
+  fetchContentVersions(List<String> videoIds) async {
+    final response = await _client.postUri(
+      _uri(EndPoints.videoContentVersions()),
+      data: {'videoIds': videoIds},
+      options: _options(),
+    );
+    final data = Map<String, dynamic>.from(response.data as Map);
+    final versions = <String, int>{};
+    final rawVersions = data['versions'];
+    if (rawVersions is Map) {
+      rawVersions.forEach((key, value) {
+        final version = value is num ? value.toInt() : int.tryParse('$value');
+        if (version != null) versions['$key'] = version;
+      });
+    }
+    final rawDeleted = data['deleted'];
+    return (
+      versions: versions,
+      deleted: rawDeleted is List
+          ? rawDeleted.map((id) => '$id').toSet()
+          : <String>{},
+    );
+  }
+
   Future<DownloadSessionResponse> createDownloadSession({
     required String videoId,
     required String preferredResolution,

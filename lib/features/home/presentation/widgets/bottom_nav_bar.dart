@@ -9,16 +9,20 @@ import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
 
 /// The student's bottom tabs, in order. The bar and the pages are both built
 /// from [studentTabs], so a hidden tab never shifts one against the other.
-enum StudentTab { home, courses, subscriptions, downloads }
+enum StudentTab { home, courses, bundles, subscriptions, downloads }
 
-/// «اشتراكاتي» is hidden with the rest of the paid content (iPhone, while the
-/// admin hides it).
-List<StudentTab> studentTabs({bool? hidePaid}) => [
-  StudentTab.home,
-  StudentTab.courses,
-  if (!(hidePaid ?? PaidContentPolicy.hidePaid)) StudentTab.subscriptions,
-  StudentTab.downloads,
-];
+/// «الباقات» and «اشتراكاتي» are hidden with the rest of the paid content
+/// (iPhone, while the admin hides it).
+List<StudentTab> studentTabs({bool? hidePaid}) {
+  final hide = hidePaid ?? PaidContentPolicy.hidePaid;
+  return [
+    StudentTab.home,
+    StudentTab.courses,
+    if (!hide) StudentTab.bundles,
+    if (!hide) StudentTab.subscriptions,
+    StudentTab.downloads,
+  ];
+}
 
 typedef HomeNavItem = ({String label, String iconPath});
 
@@ -35,6 +39,10 @@ List<HomeNavItem> homeNavItems({required bool isStudent}) => isStudent
             StudentTab.courses => (
               label: 'الكورسات',
               iconPath: AppAssets.iconLayers,
+            ),
+            StudentTab.bundles => (
+              label: 'الباقات',
+              iconPath: AppAssets.iconBundle,
             ),
             StudentTab.subscriptions => (
               label: 'اشتراكاتي',

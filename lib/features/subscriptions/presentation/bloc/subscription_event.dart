@@ -30,3 +30,10 @@ class SubmitSubscriptionReceipt extends SubscriptionEvent {
   final File file;
   final String? note;
 }
+
+class SubmitBundleReceipt extends SubscriptionEvent {
+  SubmitBundleReceipt({required this.bundleId, required this.file, this.note});
+  final String bundleId;
+  final File file;
+  final String? note;
+}

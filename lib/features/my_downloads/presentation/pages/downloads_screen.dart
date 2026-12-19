@@ -27,9 +27,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   void initState() {
     super.initState();
-    BlocProvider.of<MyDownloadsBloc>(
-      context,
-    ).add(DeleteCoursesWhichAreExpired());
+    BlocProvider.of<MyDownloadsBloc>(context)
+      ..add(DeleteCoursesWhichAreExpired())
+      // Videos the teachers replaced since the last check.
+      ..add(RefreshReplacedVideos());
   }
 
   @override

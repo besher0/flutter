@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/app/widgets/app_update_gate.dart';
 import 'package:coursaty_student_and_teacher/core/security/windows_security.dart';
 import 'package:coursaty_student_and_teacher/core/platform/desktop_back_navigation.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
@@ -98,9 +99,14 @@ class _CoursatyAppState extends State<CoursatyApp> with WidgetsBindingObserver {
                       // button go back, as in the explorer.
                       // Windows: students' content is hidden from captures
                       // and from extra screens (WindowsContentGuard).
-                      child: WindowsContentGuard(
-                        child: DesktopBackNavigation(
-                          child: DesktopFrame(child: child!),
+                      // Admin-set updates are drawn above every page
+                      // (AppUpdateLayer): a pushed dialog was removed by
+                      // the splash's move to the home page.
+                      child: AppUpdateLayer(
+                        child: WindowsContentGuard(
+                          child: DesktopBackNavigation(
+                            child: DesktopFrame(child: child!),
+                          ),
                         ),
                       ),
                     );

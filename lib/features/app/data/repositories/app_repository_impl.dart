@@ -1,6 +1,7 @@
 import 'package:coursaty_student_and_teacher/core/api/api.dart';
 import 'package:coursaty_student_and_teacher/core/error/failures.dart';
 import 'package:coursaty_student_and_teacher/features/app/data/models/customer_service_model.dart';
+import 'package:coursaty_student_and_teacher/features/app/data/models/scan_code_result.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 
@@ -19,7 +20,7 @@ class AppRepositoryImpl extends AppRepository with HandlingExceptionRequest {
   }
 
   @override
-  Future<Either<Failure, String>> scanCode(String code) {
+  Future<Either<Failure, ScanCodeResult>> scanCode(String code) {
     return handlingExceptionRequest(tryCall: () => datasource.scanCode(code));
   }
 }

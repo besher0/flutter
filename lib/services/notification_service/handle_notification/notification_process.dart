@@ -3,6 +3,8 @@ import 'dart:developer';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bundle_navigation.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -90,6 +92,42 @@ class NotificationProcess {
         );
       }
     }
+    if (message.data['type'] == 'BUNDLE_REQUEST_REVIEWED') {
+      _onBundleRequestReviewed(message, fromForeground);
+    }
+  }
+
+  /// A bundle receipt was approved (its courses are now the student's) or
+  /// refused: refresh the lists and the bundle's page; a tap opens it.
+  static void _onBundleRequestReviewed(
+    RemoteMessage message,
+    bool fromForeground,
+  ) {
+    final bundleId = message.data['bundleId']?.toString() ?? '';
+    if (GetIt.I.isRegistered<HomeBloc>()) {
+      GetIt.I<HomeBloc>()
+        ..add(GetMyActiveCourses())
+        ..add(GetMyInActiveCourses());
+    }
+    if (GetIt.I.isRegistered<BundlesBloc>()) {
+      GetIt.I<BundlesBloc>().add(
+        BundlePurchaseChanged(bundleId: bundleId.isEmpty ? null : bundleId),
+      );
+    }
+    if (PaidContentPolicy.hidePaid) return;
+    if (!fromForeground) {
+      BundleNavigation.open(bundleId);
+      return;
+    }
+    final approved = message.data['status'] == 'APPROVED';
+    final adminNote = message.data['adminNote']?.toString().trim();
+    showMessage(
+      approved
+          ? 'تم قبول طلب الباقة، كورساتها الآن في «اشتراكاتي».'
+          : adminNote == null || adminNote.isEmpty
+          ? 'تم رفض طلب الباقة. يمكنك مراجعة تفاصيل الدفع والمحاولة مجددًا.'
+          : 'تم رفض طلب الباقة: $adminNote',
+    );
   }
 
   static Future<void> init() async {

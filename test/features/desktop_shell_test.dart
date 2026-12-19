@@ -36,11 +36,24 @@ void main() {
     }
   });
 
-  test('student sections: subscriptions hide with paid content, '
+  test('student sections: bundles and subscriptions hide with paid content, '
       'guests have no notifications', () {
     expect(
       StudentSection.visible(hidePaid: true, guest: false),
       isNot(contains(StudentSection.subscriptions)),
+    );
+    expect(
+      StudentSection.visible(hidePaid: true, guest: false),
+      isNot(contains(StudentSection.bundles)),
+    );
+    expect(
+      StudentSection.visible(hidePaid: false, guest: false).take(4),
+      [
+        StudentSection.home,
+        StudentSection.courses,
+        StudentSection.bundles,
+        StudentSection.subscriptions,
+      ],
     );
     expect(
       StudentSection.visible(hidePaid: false, guest: true),

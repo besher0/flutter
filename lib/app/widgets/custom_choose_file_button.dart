@@ -72,12 +72,32 @@ class _CustomChooseFileButtonState extends ThemeState<CustomChooseFileButton> {
       } else {
         file = null;
       }
+    } else if (!widget.usedForImage && AppPlatform.isDesktop) {
+      file = await _pickDesktopVideo();
     } else {
       file = await (widget.usedForImage
           ? _picker.pickImage(source: ImageSource.gallery)
           : _picker.pickVideo(source: ImageSource.gallery));
     }
     widget.choosedFile.value = file;
+  }
+
+  /// Windows: the video dialog runs on its own thread (file_picker), never on
+  /// the app's main thread.
+  ///
+  /// ⚠️ image_picker ran it on the main thread, which media_kit also blocks
+  /// while it creates or frees a video picture (the chosen video's preview,
+  /// the edited video's player). Choosing another video with the button then
+  /// sometimes froze the page for good («not responding»); dropping a file
+  /// (no dialog) never did. The new file is applied a moment after the
+  /// dialog closes, so the old preview is not freed while Windows gives the
+  /// window back its focus.
+  Future<XFile?> _pickDesktopVideo() async {
+    final result = await FilePicker.pickFiles(type: FileType.video);
+    final path = result.isEmpty ? null : result.single.path;
+    if (path == null) return null;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return XFile(path);
   }
 
   /// Desktop: videos and PDF files can also be dragged from the explorer

@@ -1,5 +1,8 @@
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:coursaty_student_and_teacher/core/storage/prefs_repository.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bundle_navigation.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/screens/bundles_screen.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/bloc/course_content_management_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/screens/courses_screen.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
@@ -8,6 +11,7 @@ import 'package:coursaty_student_and_teacher/features/home/presentation/pages/su
 import 'package:coursaty_student_and_teacher/features/home/presentation/pages/teacher/teacher_home_page.dart';
 import 'package:coursaty_student_and_teacher/features/sales_points/presentation/bloc/sales_points_bloc.dart';
 import '../../../../core/common/constant/configuration/feature_flags.dart';
+import '../../../../core/common/constant/configuration/paid_content_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -65,14 +69,24 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _navIndex = index);
   }
 
+  /// A bundle page asked for by a tapped notification (students only).
+  void _onBundleRequested() {
+    final bundleId = BundleNavigation.pendingOpen.value;
+    if (bundleId == null || !mounted || !_prefsRepository.isStudent) return;
+    BundleNavigation.pendingOpen.value = null;
+    openBundleDetails(context, bundleId);
+  }
+
   @override
   void initState() {
     super.initState();
     TeacherShellNavigation.requested.addListener(_onSectionRequested);
     StudentShellNavigation.requested.addListener(_onStudentSectionRequested);
+    BundleNavigation.pendingOpen.addListener(_onBundleRequested);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onSectionRequested();
       _onStudentSectionRequested();
+      _onBundleRequested();
     });
 
     if (_prefsRepository.isStudent) {
@@ -85,6 +99,11 @@ class _HomeScreenState extends State<HomeScreen> {
       BlocProvider.of<HomeBloc>(context).add(GetMyInActiveCourses());
       BlocProvider.of<HomeBloc>(context).add(GetAdvertisementsEvent());
       BlocProvider.of<HomeBloc>(context).add(GetHomeContentEvent());
+      if (!PaidContentPolicy.hidePaid) {
+        BlocProvider.of<BundlesBloc>(context)
+          ..add(LoadHomeBundles())
+          ..add(LoadMyBundles());
+      }
       BlocProvider.of<AppBloc>(context).add(GetCustomerServiceEvent());
       BlocProvider.of<CoursesBloc>(context).add(GetCoursesCategoriesEvent());
       BlocProvider.of<CoursesBloc>(
@@ -125,6 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     TeacherShellNavigation.requested.removeListener(_onSectionRequested);
     StudentShellNavigation.requested.removeListener(_onStudentSectionRequested);
+    BundleNavigation.pendingOpen.removeListener(_onBundleRequested);
     currentSelectedCategory.dispose();
     openSearch.dispose();
     super.dispose();
@@ -222,6 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       case StudentSection.courses:
         return CoursesScreen(currentSelectedCategory: currentSelectedCategory);
+      case StudentSection.bundles:
+        return const BundlesScreen();
       case StudentSection.subscriptions:
         return SubscriptionsScreen();
       case StudentSection.downloads:
@@ -263,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 StudentTab.courses => CoursesScreen(
                   currentSelectedCategory: currentSelectedCategory,
                 ),
+                StudentTab.bundles => const BundlesScreen(),
                 StudentTab.subscriptions => SubscriptionsScreen(),
                 StudentTab.downloads => DownloadsScreen(),
               },

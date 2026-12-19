@@ -7,6 +7,9 @@ class AppState {
   final bool isThemeLight;
   final String? currentScannedCourseId;
 
+  /// The last activated code (course or bundle); a new one on every success.
+  final ScanCodeResult? lastScanResult;
+
   AppState({
     this.getCustomerService = Status.init,
     this.scanCode = Status.init,
@@ -14,6 +17,7 @@ class AppState {
     this.errorMessage = '',
     this.isThemeLight = true,
     this.currentScannedCourseId,
+    this.lastScanResult,
   });
 
   AppState copyWith({
@@ -22,6 +26,7 @@ class AppState {
     final CustomerServiceModel? customerServiceModel,
     final String? errorMessage,
     final String? currentScannedCourseId,
+    final ScanCodeResult? lastScanResult,
     final bool? isThemeLight,
   }) {
     return AppState(
@@ -30,6 +35,7 @@ class AppState {
       isThemeLight: isThemeLight ?? this.isThemeLight,
       currentScannedCourseId:
           currentScannedCourseId ?? this.currentScannedCourseId,
+      lastScanResult: lastScanResult ?? this.lastScanResult,
       getCustomerService: getCustomerService ?? this.getCustomerService,
       customerServiceModel: customerServiceModel ?? this.customerServiceModel,
     );

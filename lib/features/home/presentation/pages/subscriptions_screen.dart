@@ -6,6 +6,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/title_app_bar.dart';
 import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
 import 'package:coursaty_student_and_teacher/core/routes/router.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/widgets/my_bundles_section.dart';
 import 'package:coursaty_student_and_teacher/features/courses/data/model/course_model.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/pages/subscription_interests_tab.dart';
@@ -14,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -44,7 +47,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen>
     super.initState();
     BlocProvider.of<HomeBloc>(context).add(DeleteOutDatedCoursesEvent());
     BlocProvider.of<SubscriptionBloc>(context).add(LoadCourseInterests());
+    _bundles?.add(LoadMyBundles());
   }
+
+  /// The student's bundles («باقاتي»), when the bundles feature is there
+  /// (always in the app; not in tests that build this page alone) and paid
+  /// content is shown.
+  BundlesBloc? get _bundles =>
+      !PaidContentPolicy.hidePaid && GetIt.I.isRegistered<BundlesBloc>()
+      ? GetIt.I<BundlesBloc>()
+      : null;
 
   /// Pull-to-refresh in any tab reloads every tab (each shows its skeleton
   /// until its own list arrives).
@@ -55,6 +67,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen>
     if (!PaidContentPolicy.hidePaid) {
       BlocProvider.of<SubscriptionBloc>(context).add(LoadCourseInterests());
     }
+    _bundles?.add(LoadMyBundles());
   }
 
   @override
@@ -69,7 +82,111 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen>
     initialIndex: 1,
   );
 
+  /// A tab of courses, with the student's bundles («باقاتي») above them when
+  /// there are any.
   Widget _tab({
+    required bool loading,
+    required bool failed,
+    required bool deleting,
+    required List<CourseModel> courses,
+    required bool isExpired,
+  }) {
+    final bundles = _bundles;
+    if (bundles == null) {
+      return _coursesTab(
+        loading: loading,
+        failed: failed,
+        deleting: deleting,
+        courses: courses,
+        isExpired: isExpired,
+      );
+    }
+    return BlocBuilder<BundlesBloc, BundlesState>(
+      bloc: bundles,
+      buildWhen: (p, c) =>
+          p.myBundles != c.myBundles || p.myBundlesStatus != c.myBundlesStatus,
+      builder: (context, bundlesState) {
+        if (!showsMyBundles(bundlesState, expired: isExpired)) {
+          return _coursesTab(
+            loading: loading,
+            failed: failed,
+            deleting: deleting,
+            courses: courses,
+            isExpired: isExpired,
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: _refreshAll,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MyBundlesBlock(state: bundlesState, expired: isExpired),
+                const SizedBox(height: 6),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: MyListTitle(
+                    icon: Icons.auto_stories_rounded,
+                    title: 'كورساتي',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (loading)
+                  AppShimmer(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < 2; i++) ...[
+                            const SubscriptionCardSkeleton(),
+                            const SizedBox(height: 16),
+                          ],
+                        ],
+                      ),
+                    ),
+                  )
+                else if (courses.isEmpty)
+                  failed
+                      ? TryAgainWidget(onPress: _refreshAll)
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 18,
+                          ),
+                          child: Text(
+                            isExpired
+                                ? 'لا توجد كورسات منتهية'
+                                : 'لا توجد كورسات أخرى',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.cairo(
+                              fontSize: 14,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        )
+                else
+                  BusyOverlay(
+                    busy: deleting,
+                    child: _SubscriptionsList(
+                      courses: courses,
+                      isExpired: isExpired,
+                      onRefresh: _refreshAll,
+                      embedded: true,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _coursesTab({
     required bool loading,
     required bool failed,
     required bool deleting,
@@ -189,55 +306,65 @@ class _SubscriptionsList extends StatelessWidget {
     required this.courses,
     required this.isExpired,
     required this.onRefresh,
+    this.embedded = false,
   });
 
   final List<CourseModel> courses;
   final bool isExpired;
   final Future<void> Function() onRefresh;
 
+  /// Inside the tab's own scroll view (under «باقاتي»): no scroll or
+  /// pull-to-refresh of its own.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      // Fills the tab and always scrolls, so pull-to-refresh works with
-      // only one or two courses too.
-      // One card per row on a phone, two or three side by side on wider
-      // screens (each card has its own bottom space).
-      child: ResponsiveCardWrap(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        runSpacing: 0,
-        itemCount: courses.length,
-        itemBuilder: (context, index) {
-          final s = courses[index];
+    final list = _list(context);
+    if (embedded) return list;
+    return RefreshIndicator(onRefresh: onRefresh, child: list);
+  }
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _SubscriptionCard(
-              onTap: () {
-                if (isExpired) {
-                  showMessage("هذا الكورس منتهي لم يعد بإمكانك الوصول لمحتواه");
-                  return;
-                }
-                context.push(
-                  "${GRouter.config.applicationRoutes.courseDetails}/${s.id}",
-                );
-              },
-              item: _SubscriptionItem(
-                title: s.name ?? '',
-                ratingText: (s.rating ?? 0).toString(),
-                semester: s.season?.name,
-                yearText: s.collegeYear?.academicYear?.yearName,
-                mentorText: s.teacher?.name,
-                subscribedAtText: s.subscribedAt?.dmy,
-                expiresAtText: s.subscriptionExpiresAt?.dmy,
-                expiredCoverUrl: s.imageUrl ?? '',
-                activeCoverUrl: s.imageUrl ?? '',
-              ),
-              isExpired: isExpired,
+  Widget _list(BuildContext context) {
+    return
+    // Fills the tab and always scrolls, so pull-to-refresh works with
+    // only one or two courses too.
+    // One card per row on a phone, two or three side by side on wider
+    // screens (each card has its own bottom space).
+    ResponsiveCardWrap(
+      scrollable: !embedded,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      runSpacing: 0,
+      itemCount: courses.length,
+      itemBuilder: (context, index) {
+        final s = courses[index];
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _SubscriptionCard(
+            onTap: () {
+              if (isExpired) {
+                showMessage("هذا الكورس منتهي لم يعد بإمكانك الوصول لمحتواه");
+                return;
+              }
+              context.push(
+                "${GRouter.config.applicationRoutes.courseDetails}/${s.id}",
+              );
+            },
+            item: _SubscriptionItem(
+              title: s.name ?? '',
+              ratingText: (s.rating ?? 0).toString(),
+              semester: s.season?.name,
+              yearText: s.collegeYear?.academicYear?.yearName,
+              mentorText: s.teacher?.name,
+              subscribedAtText: s.subscribedAt?.dmy,
+              expiresAtText: s.subscriptionExpiresAt?.dmy,
+              expiredCoverUrl: s.imageUrl ?? '',
+              activeCoverUrl: s.imageUrl ?? '',
             ),
-          );
-        },
-      ),
+            isExpired: isExpired,
+          ),
+        );
+      },
     );
   }
 }

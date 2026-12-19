@@ -5,8 +5,10 @@ import 'package:coursaty_student_and_teacher/core/enums/request_status.dart';
 import 'package:coursaty_student_and_teacher/core/storage/prefs_repository.dart';
 import 'package:coursaty_student_and_teacher/core/use_case/use_case.dart';
 import 'package:coursaty_student_and_teacher/features/app/data/models/customer_service_model.dart';
+import 'package:coursaty_student_and_teacher/features/app/data/models/scan_code_result.dart';
 import 'package:coursaty_student_and_teacher/features/app/domain/usecases/get_customer_service_usecase.dart';
 import 'package:coursaty_student_and_teacher/features/app/domain/usecases/scan_code_usecase.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
@@ -50,10 +52,22 @@ class AppBloc extends Bloc<AppEvent, AppState> {
       },
       (r) {
         emit(
-          state.copyWith(scanCode: Status.loaded, currentScannedCourseId: r),
+          state.copyWith(
+            scanCode: Status.loaded,
+            currentScannedCourseId: r.courseId,
+            lastScanResult: r,
+          ),
         );
-        GetIt.I<HomeBloc>().add(GetMyActiveCourses());
-        GetIt.I<HomeBloc>().add(GetMyInActiveCourses());
+        // A bundle code subscribes to each of its courses: they are normal
+        // course subscriptions, so the same lists refresh.
+        if (GetIt.I.isRegistered<HomeBloc>()) {
+          GetIt.I<HomeBloc>()
+            ..add(GetMyActiveCourses())
+            ..add(GetMyInActiveCourses());
+        }
+        if (r.isBundle && GetIt.I.isRegistered<BundlesBloc>()) {
+          GetIt.I<BundlesBloc>().add(BundlePurchaseChanged(bundleId: r.bundleId));
+        }
       },
     );
   }

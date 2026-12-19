@@ -15,9 +15,22 @@ class ReceiptUploadScreen extends StatefulWidget {
     super.key,
     required this.courseId,
     required this.courseName,
-  });
+  }) : bundleId = null;
+
+  /// A bundle's receipt (`financials/bundle-requests/with-receipt`). Pops
+  /// with true once it was sent, like a course's.
+  const ReceiptUploadScreen.bundle({
+    super.key,
+    required String this.bundleId,
+    required String bundleName,
+  }) : courseId = '',
+       courseName = bundleName;
+
   final String courseId;
+
+  /// The course's name, or the bundle's.
   final String courseName;
+  final String? bundleId;
 
   @override
   State<ReceiptUploadScreen> createState() => _ReceiptUploadScreenState();
@@ -77,12 +90,19 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
       setState(() => _validationMessage = 'اختر صورة الإيصال أولًا.');
       return;
     }
+    final bundleId = widget.bundleId;
     context.read<SubscriptionBloc>().add(
-      SubmitSubscriptionReceipt(
-        courseId: widget.courseId,
-        file: _receipt!,
-        note: _noteController.text,
-      ),
+      bundleId != null
+          ? SubmitBundleReceipt(
+              bundleId: bundleId,
+              file: _receipt!,
+              note: _noteController.text,
+            )
+          : SubmitSubscriptionReceipt(
+              courseId: widget.courseId,
+              file: _receipt!,
+              note: _noteController.text,
+            ),
     );
   }
 
@@ -102,7 +122,13 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
         if (state.receiptStatus.isSuccess) {
           AppHaptics.success();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم إرسال الإيصال للمراجعة بنجاح.')),
+            SnackBar(
+              content: Text(
+                widget.bundleId != null
+                    ? 'تم إرسال إيصال الباقة للمراجعة. سنُعلمك فور تفعيلها.'
+                    : 'تم إرسال الإيصال للمراجعة بنجاح.',
+              ),
+            ),
           );
           context.pop(true);
         } else if (state.receiptStatus.isFailed) {

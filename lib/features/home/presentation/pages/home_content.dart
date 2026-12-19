@@ -12,6 +12,9 @@ import '../../../../app/widgets/try_again_widget.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../../../core/routes/router.dart';
 import '../../../../core/common/constant/configuration/feature_flags.dart';
+import '../../../../core/common/constant/configuration/paid_content_policy.dart';
+import '../../../bundles/presentation/bloc/bundles_bloc.dart';
+import '../../../bundles/presentation/widgets/home_bundles_section.dart';
 import '../../../sales_points/presentation/widgets/point_of_sale_card.dart';
 import '../bloc/home_bloc.dart';
 import '../widgets/banner_carousel.dart';
@@ -120,6 +123,8 @@ class HomeContent extends StatelessWidget {
                           ),
                         ),
                       },
+                      // The college's bundles (hidden when none).
+                      const HomeBundlesSection(),
                       if (subjects.isNotEmpty) ...{
                         SectionHeader(
                           title: 'المواد',
@@ -263,6 +268,9 @@ Future<bool> refreshStudentHome(BuildContext context) async {
     ..add(GetHomeContentEvent())
     ..add(GetMyActiveCourses())
     ..add(GetAdvertisementsEvent());
+  if (!PaidContentPolicy.hidePaid) {
+    context.read<BundlesBloc>().add(LoadHomeBundles());
+  }
   final result = await done;
   // A failed reload kept the old content silently: say so.
   if (result.getHomeContent.isFailed) {

@@ -9,6 +9,7 @@ import 'package:coursaty_student_and_teacher/core/common/helper/helper_functions
 import 'package:coursaty_student_and_teacher/core/security/screen_capture_policy.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/data/models/bundle_models.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/course_interest_model.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/data/services/qr_image_saver.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
@@ -30,9 +31,20 @@ import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
 enum _InterestSaveOrigin { screenshot, manual, qrDownload }
 
 class PaymentQrScreen extends StatefulWidget {
-  const PaymentQrScreen({super.key, required this.courseId, this.qrImageSaver});
+  const PaymentQrScreen({super.key, required this.courseId, this.qrImageSaver})
+    : bundle = null;
+
+  /// A bundle bought by Sham Cash receipt: the same page, the amount and QR
+  /// from the bundle page, no «اهتماماتي» (courses only). Pops with true
+  /// once the receipt was sent.
+  const PaymentQrScreen.bundle({
+    super.key,
+    required BundlePaymentTarget this.bundle,
+    this.qrImageSaver,
+  }) : courseId = '';
 
   final String courseId;
+  final BundlePaymentTarget? bundle;
   final QrImageSaver? qrImageSaver;
 
   @override
@@ -48,14 +60,33 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   bool _downloadingQr = false;
   _InterestSaveOrigin? _interestSaveOrigin;
 
+  BundlePaymentTarget? get _bundle => widget.bundle;
+
+  /// The bundle's payment, in the course page's shape (name, image, amount,
+  /// QR and video).
+  late final CoursePaymentInfo? _bundleInfo = _bundle == null
+      ? null
+      : CoursePaymentInfo(
+          id: _bundle!.bundleId,
+          name: _bundle!.name,
+          imageUrl: _bundle!.imageUrl,
+          basePrice: _bundle!.amount,
+          paymentQrUrl: _bundle!.paymentQrUrl,
+          paymentVideoUrl: _bundle!.paymentVideoUrl,
+          isFree: false,
+          isExpired: false,
+        );
+
   @override
   void initState() {
     super.initState();
     _captureLease = ScreenCapturePolicy.instance.temporarilyAllowCapture();
+    context.read<AppBloc>().add(GetCustomerServiceEvent());
+    // A bundle has no «اهتماماتي» (a screenshot saves nothing).
+    if (_bundle != null) return;
     context.read<SubscriptionBloc>().add(
       LoadCoursePaymentInfo(widget.courseId),
     );
-    context.read<AppBloc>().add(GetCustomerServiceEvent());
     _listenForScreenshots();
   }
 
@@ -96,7 +127,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
     setState(() => _downloadingQr = true);
     try {
-      final safeCourseId = widget.courseId.replaceAll(
+      final safeCourseId = (_bundle?.bundleId ?? widget.courseId).replaceAll(
         RegExp(r'[^A-Za-z0-9_-]'),
         '_',
       );
@@ -107,7 +138,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
       if (!mounted) return;
       setState(() => _downloadingQr = false);
-      if (_interestSaved) {
+      if (_interestSaved || _bundle != null) {
         _showSnack('تم تنزيل صورة QR في معرض الصور.');
       } else {
         _saveInterest(
@@ -144,7 +175,19 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     QrImageSaveFailure.unexpected => 'تعذر حفظ صورة QR. حاول مجددًا.',
   };
 
-  void _openReceipt() {
+  Future<void> _openReceipt() async {
+    final bundle = _bundle;
+    if (bundle != null) {
+      final sent = await context.pushPage<bool>(
+        ReceiptUploadScreen.bundle(
+          bundleId: bundle.bundleId,
+          bundleName: bundle.name,
+        ),
+      );
+      // Back to the bundle page, which then shows the request under review.
+      if (sent == true && mounted) Navigator.of(context).pop(true);
+      return;
+    }
     final info = context.read<SubscriptionBloc>().state.paymentInfo;
     if (info == null || !info.canStartReceiptFlow) return;
     context.pushPage(
@@ -198,13 +241,17 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
         }
       },
       builder: (context, state) {
-        final info = state.paymentInfo;
+        final isBundle = _bundle != null;
+        // A bundle's payment comes from its page: nothing to load here.
+        final info = isBundle ? _bundleInfo : state.paymentInfo;
+        final loading = !isBundle && state.paymentInfoStatus.isLoading;
+        final failed = !isBundle && state.paymentInfoStatus.isFailed;
         return Scaffold(
           appBar: AppBar(title: const Text('الدفع والاشتراك')),
           body: SafeArea(
-            child: state.paymentInfoStatus.isLoading
+            child: loading
                 ? const PaymentPageSkeleton()
-                : state.paymentInfoStatus.isFailed
+                : failed
                 ? _PaymentMessage(
                     icon: Icons.cloud_off_outlined,
                     text:
@@ -227,10 +274,17 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                     icon: info.isExpiredNow
                         ? Icons.event_busy_outlined
                         : Icons.block_outlined,
-                    text: info.ineligibilityReason,
-                    onRetry: () => context.read<SubscriptionBloc>().add(
-                      LoadCoursePaymentInfo(widget.courseId),
-                    ),
+                    text: isBundle
+                        ? (info.hasPaymentQr
+                              ? 'لا يمكن الاشتراك بهذه الباقة حالياً.'
+                              : 'رمز الدفع غير متاح لهذه الباقة حالياً.')
+                        : info.ineligibilityReason,
+                    retryLabel: isBundle ? 'رجوع' : null,
+                    onRetry: isBundle
+                        ? () => Navigator.of(context).pop()
+                        : () => context.read<SubscriptionBloc>().add(
+                            LoadCoursePaymentInfo(widget.courseId),
+                          ),
                   )
                 : LayoutBuilder(
                     builder: (context, constraints) => SingleChildScrollView(
@@ -241,7 +295,10 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _CourseSummary(info: info),
+                              _CourseSummary(
+                                info: info,
+                                bundleCoursesCount: _bundle?.coursesCount,
+                              ),
                               const SizedBox(height: 20),
                               Text(
                                 'خطوات الاشتراك',
@@ -263,10 +320,11 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 text: 'خذ لقطة شاشة لإشعار (إيصال) التحويل .',
                               ),
                               const SizedBox(height: 8),
-                              const _StepRow(
+                              _StepRow(
                                 number: '3',
-                                text:
-                                    'ارفع اللقطة في نفس الصفحة أو في صفحة اشتراكاتي داخل تبويب اهتماماتي .',
+                                text: isBundle
+                                    ? 'ارفع اللقطة من زر «رفع الإيصال الآن» في الأسفل، وتُفعَّل الباقة بعد مراجعتها.'
+                                    : 'ارفع اللقطة في نفس الصفحة أو في صفحة اشتراكاتي داخل تبويب اهتماماتي .',
                               ),
                               PaymentVideoLink(url: info.paymentVideoLink),
                               const SizedBox(height: 18),
@@ -275,10 +333,18 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 size: constraints.maxWidth >= 600 ? 330 : 260,
                                 isDownloading: _downloadingQr,
                                 onDownload: () => _downloadQr(info),
+                                semanticLabel: isBundle
+                                    ? 'رمز QR للدفع الخاص بالباقة'
+                                    : 'رمز QR للدفع الخاص بالكورس',
+                                caption: isBundle
+                                    ? 'بعد الدفع ارفع صورة الإيصال لتصل إلى المراجعة وتُفعَّل كورسات الباقة.'
+                                    : 'تنزيل صورة QR أو التقاط لقطة للشاشة يحفظ هذا الكورس تلقائيًا في «اهتماماتي».',
                               ),
                               const _QrSupportActions(),
                               const SizedBox(height: 18),
-                              if (!_interestSaved)
+                              // A bundle: no «اهتماماتي», the receipt
+                              // straight away.
+                              if (!_interestSaved && !isBundle)
                                 CoursatySecondaryButton(
                                   label: 'حفظ في اهتماماتي',
                                   isLoading: _savingInterest,
@@ -318,8 +384,11 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 }
 
 class _CourseSummary extends StatelessWidget {
-  const _CourseSummary({required this.info});
+  const _CourseSummary({required this.info, this.bundleCoursesCount});
   final CoursePaymentInfo info;
+
+  /// A bundle: its paid courses (shown under the name); null for a course.
+  final int? bundleCoursesCount;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +408,11 @@ class _CourseSummary extends StatelessWidget {
                     width: 56,
                     height: 56,
                     color: colors.surface,
-                    child: const Icon(Icons.school_outlined),
+                    child: Icon(
+                      bundleCoursesCount == null
+                          ? Icons.school_outlined
+                          : Icons.inventory_2_outlined,
+                    ),
                   )
                 : CachedNetworkImage(
                     imageUrl: info.imageUrl!,
@@ -358,6 +431,17 @@ class _CourseSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (bundleCoursesCount != null)
+                  Text(
+                    bundleCoursesCount! > 0
+                        ? 'باقة • $bundleCoursesCount كورس'
+                        : 'باقة',
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: colors.secondary,
+                    ),
+                  ),
                 Text(
                   info.name,
                   maxLines: 2,
@@ -425,11 +509,15 @@ class _QrCard extends StatelessWidget {
     required this.size,
     required this.isDownloading,
     required this.onDownload,
+    required this.semanticLabel,
+    required this.caption,
   });
   final String url;
   final double size;
   final bool isDownloading;
   final VoidCallback onDownload;
+  final String semanticLabel;
+  final String caption;
 
   @override
   Widget build(BuildContext context) {
@@ -451,7 +539,7 @@ class _QrCard extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
-            label: 'رمز QR للدفع الخاص بالكورس',
+            label: semanticLabel,
             image: true,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
@@ -511,7 +599,7 @@ class _QrCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'تنزيل صورة QR أو التقاط لقطة للشاشة يحفظ هذا الكورس تلقائيًا في «اهتماماتي».',
+            caption,
             textAlign: TextAlign.center,
             style: GoogleFonts.cairo(
               fontSize: 13,
@@ -530,10 +618,12 @@ class _PaymentMessage extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.onRetry,
+    this.retryLabel,
   });
   final IconData icon;
   final String text;
   final VoidCallback onRetry;
+  final String? retryLabel;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -546,7 +636,10 @@ class _PaymentMessage extends StatelessWidget {
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          CoursatyPrimaryButton(label: 'إعادة المحاولة', onPressed: onRetry),
+          CoursatyPrimaryButton(
+            label: retryLabel ?? 'إعادة المحاولة',
+            onPressed: onRetry,
+          ),
         ],
       ),
     ),

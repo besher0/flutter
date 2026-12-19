@@ -293,6 +293,9 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   a PDF file also takes drag and drop (`FileDropZone` in `app/widgets/file_drop_zone.dart`, package
   `desktop_drop`, used by `CustomChooseFileButton` on desktop): one file of the page's kind only, the
   picker button stays, a running upload locks it, and it listens only while its route is current.
+  ⚠️ The video picker on desktop is `file_picker` (dialog on its own thread), not image_picker:
+  image_picker's dialog runs on the main thread, which media_kit blocks while it creates or frees a
+  video picture, and choosing another video with the button sometimes froze the page for good.
   ⚠️ Run as administrator, Windows blocks OLE drag and drop from the (normal-user) explorer: the
   runner (`windows/runner/flutter_window.cpp`, `EnableElevatedFileDrop`) then revokes the view's OLE
   target, accepts `WM_DROPFILES` through the message filter and forwards drops on the `desktop_drop`
@@ -321,6 +324,26 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   drawings coloured from the theme). A free course shows `FreeCourseChip(large: true)` where a paid one
   shows its price. The payment page's Telegram video: the backend's `paymentVideoUrl` (system
   setting) when set, else `CoursatySocialLinks.paymentVideo`.
+- Admin-set app updates (`app/widgets/app_update_gate.dart`): the dialog is drawn by
+  `AppUpdateLayer` in `MaterialApp.builder`, above the router. ⚠️ Don't show it with `showDialog`:
+  the check answers while the splash is up and the splash's `context.go(home)` removed the dialog.
+- Teacher file edit sends `fileUrl` only for a newly uploaded file: with protected files the lesson
+  gives every file the «update the app» PDF as its link, and sending it back replaced the file.
+- Windows installer: `tool/build_windows_installer.ps1` (Flutter release build + Inno Setup 6,
+  script `windows/installer/coursaty.iss`, VC++ runtime copied next to the exe) →
+  `build/windows/installer/Coursaty-Setup-<version>.exe`. Per-user install, no admin. ⚠️ Never
+  change the `AppId` in the .iss (updates would install a second copy).
+- **Bundles (الباقات)**, `features/bundles/`: a tab between courses and subscriptions (phone
+  `StudentTab.bundles`, desktop `StudentSection.bundles`), a home row (first 5 + «المزيد»), details
+  `/bundle_details/:id`, «باقاتي» in the subscriptions tabs. Hidden with `PaidContentPolicy.hidePaid`.
+  Backend: `GET bundles` (year/season filters), `GET bundles/:id` (personal price, owned courses),
+  `GET bundles/me/subscriptions`, receipts `POST financials/bundle-requests/with-receipt`; a bundle
+  code goes through the normal code endpoint and answers with `bundleId`. A bundle grants normal course
+  subscriptions, so downloads expire per course as usual.
+- Replaced videos: a teacher who changes a video's file keeps its id and the server raises
+  `contentVersion`. `MyDownloadsBloc` (`RefreshReplacedVideos`: at start, on the downloads page, and
+  when a lesson loads online) compares downloads with `POST videos/content-versions`, deletes outdated
+  ones and downloads them again at the saved quality; downloads of deleted videos are removed.
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

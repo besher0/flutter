@@ -157,7 +157,12 @@ class _AddFileScreenState extends State<AddFileScreen> {
                                   UpsertFileParams(
                                     fileName: name.text,
                                     fileId: widget.fileElement?.id,
-                                    fileUrl: widget.fileElement?.fileUrl,
+                                    // Set by the bloc when a new file is
+                                    // uploaded, never the link the lesson
+                                    // gave: with protected files that is the
+                                    // "update the app" page, and sending it
+                                    // back replaced the file for students.
+                                    fileUrl: null,
                                     lectureId: widget.lectureId,
                                     isFree: isFree.value,
                                     sortOrder: sortOrder.text.trim().isEmpty

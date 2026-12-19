@@ -682,6 +682,7 @@ class _Footer extends StatelessWidget {
 enum StudentSection {
   home('الرئيسية', Icons.home_rounded),
   courses('الكورسات', Icons.auto_stories_rounded),
+  bundles('الباقات', Icons.inventory_2_rounded),
   subscriptions('اشتراكاتي', Icons.workspace_premium_rounded),
   downloads('التنزيلات', Icons.download_for_offline_rounded),
   notifications('الإشعارات', Icons.notifications_rounded);
@@ -691,11 +692,12 @@ enum StudentSection {
   final String label;
   final IconData icon;
 
-  /// The sections shown now: «اشتراكاتي» hides with the paid content, and a
-  /// guest has no notifications.
+  /// The sections shown now: «الباقات» and «اشتراكاتي» hide with the paid
+  /// content, and a guest has no notifications.
   static List<StudentSection> visible({bool? hidePaid, bool? guest}) => [
     home,
     courses,
+    if (!(hidePaid ?? PaidContentPolicy.hidePaid)) bundles,
     if (!(hidePaid ?? PaidContentPolicy.hidePaid)) subscriptions,
     downloads,
     if (!(guest ?? GetIt.I<PrefsRepository>().isGuest)) notifications,

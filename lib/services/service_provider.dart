@@ -1,5 +1,6 @@
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/bloc/bundles_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/course_content_management/presentation/bloc/course_content_management_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/home/presentation/bloc/home_bloc.dart';
@@ -42,6 +43,7 @@ class ServiceProvider extends StatelessWidget {
             BlocProvider.value(value: GetIt.I<NotificationsBloc>()),
             BlocProvider.value(value: GetIt.I<SalesPointsBloc>()),
             BlocProvider.value(value: GetIt.I<SubscriptionBloc>()),
+            BlocProvider.value(value: GetIt.I<BundlesBloc>()),
           ],
           child: child!,
         ),

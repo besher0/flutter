@@ -11,6 +11,7 @@ class SubscriptionState {
     this.paymentInfo,
     this.lastCreatedInterest,
     this.lastSubmittedRequest,
+    this.lastSubmittedBundleRequest,
     this.uploadProgress = 0,
     this.errorMessage = '',
   });
@@ -24,6 +25,7 @@ class SubscriptionState {
   final CoursePaymentInfo? paymentInfo;
   final CourseInterest? lastCreatedInterest;
   final SubscriptionRequestSummary? lastSubmittedRequest;
+  final BundleRequestSummary? lastSubmittedBundleRequest;
   final double uploadProgress;
   final String errorMessage;
 
@@ -37,6 +39,7 @@ class SubscriptionState {
     CoursePaymentInfo? paymentInfo,
     CourseInterest? lastCreatedInterest,
     SubscriptionRequestSummary? lastSubmittedRequest,
+    BundleRequestSummary? lastSubmittedBundleRequest,
     double? uploadProgress,
     String? errorMessage,
   }) => SubscriptionState(
@@ -49,6 +52,8 @@ class SubscriptionState {
     paymentInfo: paymentInfo ?? this.paymentInfo,
     lastCreatedInterest: lastCreatedInterest ?? this.lastCreatedInterest,
     lastSubmittedRequest: lastSubmittedRequest ?? this.lastSubmittedRequest,
+    lastSubmittedBundleRequest:
+        lastSubmittedBundleRequest ?? this.lastSubmittedBundleRequest,
     uploadProgress: uploadProgress ?? this.uploadProgress,
     errorMessage: errorMessage ?? this.errorMessage,
   );

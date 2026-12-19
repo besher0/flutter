@@ -9,10 +9,13 @@ import 'package:coursaty_student_and_teacher/features/courses/data/model/course_
 import 'package:coursaty_student_and_teacher/features/courses/data/model/lecture_details_model.dart'
     hide Lecture;
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/downloaded_course_expiry.dart';
+import 'package:coursaty_student_and_teacher/core/common/helper/show_message.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/encrypted_hls_download_service.dart';
+import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/video_access_service.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/data/services/secure_file_store.dart';
 import 'package:coursaty_student_and_teacher/features/my_downloads/presentation/bloc/downloading_media/downloading_media_bloc.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable_generator/utils.dart';
@@ -35,6 +38,7 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     on<DeleteCoursesWhichAreExpired>(_onDeleteCoursesWhichAreExpired);
     on<SyncDownloadsOwner>(_onSyncDownloadsOwner);
     on<MigrateLectureFileDownloads>(_onMigrateLectureFileDownloads);
+    on<RefreshReplacedVideos>(_onRefreshReplacedVideos);
 
     final userId = _prefsRepository.userId;
     if (!_prefsRepository.isGuest && userId != null && userId.isNotEmpty) {
@@ -44,6 +48,7 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     // downloads screen is opened.
     add(DeleteCoursesWhichAreExpired());
     add(MigrateLectureFileDownloads());
+    add(RefreshReplacedVideos());
   }
 
   final PrefsRepository _prefsRepository;
@@ -215,6 +220,15 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     );
     lecturesDetails[lectureId] = event.lectureDetailsModel;
     emit(state.copyWith(lectureIdToLectureDetailsReferences: lecturesDetails));
+    // The lecture came from the server: its videos' versions are current.
+    final versions = <String, int>{
+      for (final video in event.lectureDetailsModel.videos ?? const <Video>[])
+        if (video.id != null && video.contentVersion != null)
+          video.id!: video.contentVersion!,
+    };
+    if (versions.isNotEmpty) {
+      add(RefreshReplacedVideos(serverVersions: versions));
+    }
   }
 
   Future<void> _deleteFileFromLocal({
@@ -379,6 +393,157 @@ class MyDownloadsBloc extends HydratedBloc<MyDownloadsEvent, MyDownloadsState> {
     }
     debugPrint('[Downloads] cleared downloads of a previous account');
     emit(MyDownloadsState(ownerUserId: event.userId));
+  }
+
+  /// A check of downloaded video versions against the server is running.
+  bool _checkingVideoVersions = false;
+
+  /// Overridden in tests.
+  @visibleForTesting
+  static Future<({Map<String, int> versions, Set<String> deleted})> Function(
+    List<String> videoIds,
+  )
+  fetchVideoVersions = (ids) =>
+      GetIt.I<VideoAccessService>().fetchContentVersions(ids);
+
+  /// Overridden in tests: starts downloading a video again.
+  @visibleForTesting
+  static void Function(DownloadFileEvent event) redownload = (event) =>
+      GetIt.I<DownloadingMediaBloc>().add(event);
+
+  /// Overridden in tests: whether this video is being downloaded right now.
+  @visibleForTesting
+  static bool Function(String videoId) isDownloading = (videoId) =>
+      GetIt.I<DownloadingMediaBloc>().state.downloadingStatus[videoId] ??
+      false;
+
+  /// Overridden in tests: tells the student a download is being renewed.
+  @visibleForTesting
+  static void Function(String message) notify = (message) =>
+      showMessage(message, hasError: false);
+
+  Future<void> _onRefreshReplacedVideos(
+    RefreshReplacedVideos event,
+    Emitter<MyDownloadsState> emit,
+  ) async {
+    if (_prefsRepository.token == null ||
+        _prefsRepository.isGuest ||
+        _prefsRepository.isTeacher) {
+      return;
+    }
+    final videoIds = [
+      for (final entry in state.urlToFileReferences.entries)
+        if (entry.value.startsWith('secure-hls://')) entry.key,
+    ];
+    if (videoIds.isEmpty) return;
+
+    var versions = <String, int>{};
+    var deleted = <String>{};
+    final known = event.serverVersions;
+    if (known != null) {
+      for (final id in videoIds) {
+        final version = known[id];
+        if (version != null) versions[id] = version;
+      }
+    } else {
+      if (_checkingVideoVersions) return;
+      _checkingVideoVersions = true;
+      try {
+        if (await isOffline()) return;
+        final result = await fetchVideoVersions(videoIds);
+        versions = result.versions;
+        deleted = result.deleted.intersection(videoIds.toSet());
+      } catch (error) {
+        // Offline or an older server without this endpoint: try next time.
+        debugPrint('[Downloads] video version check failed: $error');
+        return;
+      } finally {
+        _checkingVideoVersions = false;
+      }
+    }
+
+    // Downloads whose file the teacher replaced (lower local version).
+    final replaced = <String, ({String courseId, String lectureId})>{};
+    for (final entry in versions.entries) {
+      if (isDownloading(entry.key)) continue;
+      try {
+        final manifest = await _encryptedHlsDownloadService.loadManifest(
+          entry.key,
+        );
+        if (manifest != null && manifest.contentVersion < entry.value) {
+          replaced[entry.key] = (
+            courseId: manifest.courseId,
+            lectureId: manifest.lectureId,
+          );
+        }
+      } catch (error) {
+        debugPrint('[Downloads] unreadable manifest ${entry.key}: $error');
+      }
+    }
+    deleted.removeWhere(isDownloading);
+    if (replaced.isEmpty && deleted.isEmpty) return;
+
+    // Taken before the removal: the re-download needs this lecture's and
+    // course's saved details, which pruning may drop.
+    final before = state;
+    final references = Map<String, String>.of(before.urlToFileReferences);
+    for (final videoId in {...replaced.keys, ...deleted}) {
+      final path = references.remove(videoId);
+      if (path != null) {
+        await _deleteFileFromLocal(path: path, videoId: videoId);
+      }
+      debugPrint('[Downloads] removed outdated video $videoId');
+    }
+    for (final videoId in deleted) {
+      _prefsRepository.removeQuality(videoId);
+    }
+    final current = state;
+    emit(
+      _pruneEmptyMetadata(
+        current.copyWith(
+          urlToFileReferences: Map.of(current.urlToFileReferences)
+            ..removeWhere(
+              (key, _) => replaced.containsKey(key) || deleted.contains(key),
+            ),
+        ),
+      ),
+    );
+
+    var restarted = 0;
+    for (final entry in replaced.entries) {
+      final videoId = entry.key;
+      final course =
+          before.courseIdToCourseDetailsReferences[entry.value.courseId];
+      final lecture =
+          before.lectureIdToLectureDetailsReferences[entry.value.lectureId];
+      if (course == null || lecture == null) continue;
+      final video = lecture.videos?.firstWhereOrNull(
+        (item) => item.id == videoId,
+      );
+      // The new file may not be downloadable any more.
+      if (video?.offlineDownloadEnabled == false) continue;
+      redownload(
+        DownloadFileEvent(
+          fileUrl: videoId,
+          downloadUrl: videoId,
+          quality: _prefsRepository.getQuality(videoId) ?? '720p',
+          fileType: 'video',
+          fileName: video?.videoName,
+          courseId: entry.value.courseId,
+          lectureId: entry.value.lectureId,
+          courseDetailsModel: course,
+          lectureDetailsModel: lecture,
+        ),
+      );
+      restarted++;
+    }
+    if (restarted > 0) {
+      notify(
+        restarted == 1
+            ? 'غيّر الأستاذ أحد الفيديوهات المحمّلة، يجري تحميل النسخة الجديدة'
+            : 'غيّر الأستاذ $restarted من الفيديوهات المحمّلة، يجري تحميل النسخ الجديدة',
+      );
+    }
   }
 
   /// Whether this session already received the server's list of active

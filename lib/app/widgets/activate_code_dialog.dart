@@ -82,6 +82,28 @@ class _ActivateCodeDialogState extends State<ActivateCodeDialog> {
           AppHaptics.error();
           showMessage(state.errorMessage);
         }
+        final scanned = state.lastScanResult;
+        if (state.scanCode.isSuccess && scanned != null && scanned.isBundle) {
+          // A bundle code: its courses are now the student's; show the
+          // bundle (the blocs were refreshed by AppBloc).
+          AppHaptics.success();
+          final name = scanned.bundleName?.trim();
+          showMessage(
+            name == null || name.isEmpty
+                ? 'تم تفعيل الباقة'
+                : 'تم تفعيل الباقة: $name',
+          );
+          if (Navigator.canPop(context)) {
+            Navigator.of(context).pop();
+          }
+          if (Navigator.canPop(context)) {
+            Navigator.of(context).pop();
+          }
+          context.push(
+            "${GRouter.config.applicationRoutes.bundleDetails}/${scanned.bundleId}",
+          );
+          return;
+        }
         if (state.scanCode.isSuccess && state.currentScannedCourseId != null) {
           AppHaptics.success();
           if (Navigator.canPop(context)) {

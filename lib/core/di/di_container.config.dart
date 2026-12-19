@@ -9,6 +9,7 @@
 // coverage:ignore-file
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
@@ -49,6 +50,21 @@ import '../../features/auth/domain/use_case/sign_up_use_case.dart' as _i426;
 import '../../features/auth/domain/use_case/update_student_usecase.dart'
     as _i477;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/bundles/data/repositories/bundles_repository_impl.dart'
+    as _i1042;
+import '../../features/bundles/data/sources/bundles_remote_datasource.dart'
+    as _i818;
+import '../../features/bundles/domain/repositories/bundles_repository.dart'
+    as _i134;
+import '../../features/bundles/domain/usecases/get_bundle_details_usecase.dart'
+    as _i86;
+import '../../features/bundles/domain/usecases/get_bundles_usecase.dart'
+    as _i938;
+import '../../features/bundles/domain/usecases/get_my_bundles_usecase.dart'
+    as _i156;
+import '../../features/bundles/domain/usecases/submit_bundle_receipt_usecase.dart'
+    as _i415;
+import '../../features/bundles/presentation/bloc/bundles_bloc.dart' as _i37;
 import '../../features/common/data/repositories/upload_file_repository_impl.dart'
     as _i975;
 import '../../features/common/data/sources/upload_file_remote_datasource.dart'
@@ -234,6 +250,9 @@ Future<_i174.GetIt> $initGetIt(
   gh.factory<_i361.BaseOptions>(() => appModule.dioOption);
   gh.factory<_i979.AppRemoteDatasource>(() => _i979.AppRemoteDatasource());
   gh.factory<_i874.AuthRemoteDataSource>(() => _i874.AuthRemoteDataSource());
+  gh.factory<_i818.BundlesRemoteDatasource>(
+    () => _i818.BundlesRemoteDatasource(),
+  );
   gh.factory<_i729.UploadFileRemoteDatasource>(
     () => _i729.UploadFileRemoteDatasource(),
   );
@@ -264,6 +283,9 @@ Future<_i174.GetIt> $initGetIt(
   await gh.singletonAsync<_i866.PrefsRepository>(
     () => appModule.prefsRepository,
     preResolve: true,
+  );
+  gh.lazySingleton<_i134.BundlesRepository>(
+    () => _i1042.BundlesRepositoryImpl(gh<_i818.BundlesRemoteDatasource>()),
   );
   gh.lazySingleton<_i599.CourseContentManagementRepository>(
     () => _i1.CourseContentManagementRepositoryImpl(
@@ -352,6 +374,18 @@ Future<_i174.GetIt> $initGetIt(
   gh.lazySingleton<_i604.CoursesRepository>(
     () => _i353.CoursesRepositoryImp(gh<_i712.CoursesRemoteDataSource>()),
   );
+  gh.factory<_i86.GetBundleDetailsUsecase>(
+    () => _i86.GetBundleDetailsUsecase(gh<_i134.BundlesRepository>()),
+  );
+  gh.factory<_i938.GetBundlesUsecase>(
+    () => _i938.GetBundlesUsecase(gh<_i134.BundlesRepository>()),
+  );
+  gh.factory<_i156.GetMyBundlesUsecase>(
+    () => _i156.GetMyBundlesUsecase(gh<_i134.BundlesRepository>()),
+  );
+  gh.factory<_i415.SubmitBundleReceiptUsecase>(
+    () => _i415.SubmitBundleReceiptUsecase(gh<_i134.BundlesRepository>()),
+  );
   gh.lazySingleton<_i670.SalesPointsRepository>(
     () => _i724.SalesPointsRepositoryImp(
       gh<_i1053.SalesPointsRemoteDataSource>(),
@@ -377,6 +411,13 @@ Future<_i174.GetIt> $initGetIt(
   );
   gh.singleton<_i361.Dio>(
     () => appModule.dio(gh<_i361.BaseOptions>(), gh<_i974.Logger>()),
+  );
+  gh.lazySingleton<_i37.BundlesBloc>(
+    () => _i37.BundlesBloc(
+      gh<_i938.GetBundlesUsecase>(),
+      gh<_i86.GetBundleDetailsUsecase>(),
+      gh<_i156.GetMyBundlesUsecase>(),
+    ),
   );
   gh.lazySingleton<_i961.AuthRepository>(
     () => _i794.AuthRepositoryImp(gh<_i874.AuthRemoteDataSource>()),

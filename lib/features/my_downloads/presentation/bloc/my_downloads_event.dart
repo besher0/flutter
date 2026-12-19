@@ -70,3 +70,16 @@ class SyncDownloadsOwner extends MyDownloadsEvent {
 
 /// Re-keys old lecture file downloads by file id and encrypts plain ones.
 class MigrateLectureFileDownloads extends MyDownloadsEvent {}
+
+/// A teacher can replace a video's file: the video keeps its id but the
+/// server raises its content version. Downloads with an older version are
+/// deleted and downloaded again at the same quality; downloads of deleted
+/// videos are removed.
+///
+/// [serverVersions]: versions already known (a lecture just loaded online);
+/// without them the server is asked for every downloaded video.
+class RefreshReplacedVideos extends MyDownloadsEvent {
+  final Map<String, int>? serverVersions;
+
+  RefreshReplacedVideos({this.serverVersions});
+}

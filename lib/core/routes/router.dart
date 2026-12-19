@@ -5,6 +5,7 @@ import 'package:coursaty_student_and_teacher/features/app/presentation/pages/abo
 import 'package:coursaty_student_and_teacher/features/app/presentation/pages/contact_us_screen.dart';
 import 'package:coursaty_student_and_teacher/features/app/presentation/pages/customer_service_screen.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/change_password_page.dart';
+import 'package:coursaty_student_and_teacher/features/bundles/presentation/screens/bundle_details_screen.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/edit_profile_screen.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/login_screen.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/signup_screen.dart';
@@ -286,6 +287,13 @@ class GRouter {
         path: "${_config.applicationRoutes.courseDetails}/:id",
         pageBuilder: (context, state) => _builderPage(
           child: CourseDetailsScreen(courseId: state.pathParameters['id']!),
+          state: state,
+        ),
+      ),
+      GoRoute(
+        path: "${_config.applicationRoutes.bundleDetails}/:id",
+        pageBuilder: (context, state) => _builderPage(
+          child: BundleDetailsScreen(bundleId: state.pathParameters['id']!),
           state: state,
         ),
       ),

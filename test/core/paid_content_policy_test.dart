@@ -11,10 +11,11 @@ void main() {
     expect(PaidContentPolicy.isHidden(isIOS: false, iosVisible: false), isFalse);
   });
 
-  test('the My Subscriptions tab leaves with the paid content', () {
+  test('the Bundles and My Subscriptions tabs leave with the paid content', () {
     expect(studentTabs(hidePaid: false), [
       StudentTab.home,
       StudentTab.courses,
+      StudentTab.bundles,
       StudentTab.subscriptions,
       StudentTab.downloads,
     ]);
