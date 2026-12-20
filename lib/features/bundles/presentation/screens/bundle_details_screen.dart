@@ -618,12 +618,14 @@ class _PersonalBreakdown extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'أنت مشترك ببعض كورسات الباقة، لذلك لن تدفع ثمنها مرة أخرى.',
+            percent > 0
+                ? 'أنت مشترك ببعض كورسات الباقة، فلن تدفع ثمنها مرة أخرى، ونطبّق حسم الباقة (${bundlePercent(percent)}) على الكورسات الباقية.'
+                : 'أنت مشترك ببعض كورسات الباقة، لذلك لن تدفع ثمنها مرة أخرى.',
             style: GoogleFonts.cairo(fontSize: 12, height: 1.5, color: muted),
           ),
           const SizedBox(height: 12),
           _BreakdownLine(
-            label: 'سعر الباقة',
+            label: 'مجموع أسعار كورسات الباقة',
             value: bundleMoneyWithCurrency(details.pricing.originalPrice),
           ),
           _BreakdownLine(
@@ -658,6 +660,10 @@ class _PersonalBreakdown extends StatelessWidget {
                 ],
               ),
             ),
+          _BreakdownLine(
+            label: 'الكورسات الباقية',
+            value: bundleMoneyWithCurrency(personal.originalPrice),
+          ),
           if (personal.discountAmount > 0)
             _BreakdownLine(
               label: percent > 0
