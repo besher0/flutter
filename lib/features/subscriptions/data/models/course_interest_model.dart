@@ -1,4 +1,5 @@
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
+import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/payment_page_texts.dart';
 
 enum InterestSource {
   qrScreenshot('QR_SCREENSHOT'),
@@ -16,12 +17,14 @@ class CoursePaymentInfo {
     this.basePrice,
     this.discountedPrice,
     this.paymentQrUrl,
+    List<String>? paymentQrUrls,
     this.paymentVideoUrl,
     this.isFree,
     this.isExpired,
     this.expiresAt,
     this.isPriceVisible = true,
-  });
+    this.texts = const PaymentPageTexts(),
+  }) : _paymentQrUrls = paymentQrUrls;
 
   final String id;
   final String name;
@@ -29,6 +32,14 @@ class CoursePaymentInfo {
   final num? basePrice;
   final num? discountedPrice;
   final String? paymentQrUrl;
+  final List<String>? _paymentQrUrls;
+
+  /// The account images students pay to (one or two, set on the server).
+  List<String> get paymentQrUrls =>
+      paymentQrUrlsFrom(_paymentQrUrls, paymentQrUrl);
+
+  /// The page's texts (server-set, the built-in ones by default).
+  final PaymentPageTexts texts;
 
   /// Telegram video explaining payment and subscription, as the backend
   /// sends it (null until its system setting is set); shown through
@@ -42,7 +53,7 @@ class CoursePaymentInfo {
   final bool isPriceVisible;
 
   num get finalPrice => discountedPrice ?? basePrice ?? 0;
-  bool get hasPaymentQr => paymentQrUrl?.trim().isNotEmpty == true;
+  bool get hasPaymentQr => paymentQrUrls.isNotEmpty;
   bool get hasPaymentVideo => paymentVideoUrl?.trim().isNotEmpty == true;
 
   /// The backend's video when it sets one, else the app's own.
@@ -80,7 +91,12 @@ class CoursePaymentInfo {
       basePrice: _parseNum(raw['basePrice'] ?? raw['price']),
       discountedPrice: _parseNum(raw['discountedPrice']),
       paymentQrUrl: raw['paymentQrUrl']?.toString(),
+      paymentQrUrls: paymentQrUrlsFrom(
+        raw['paymentQrUrls'],
+        raw['paymentQrUrl']?.toString(),
+      ),
       paymentVideoUrl: raw['paymentVideoUrl']?.toString(),
+      texts: PaymentPageTexts.fromJson(raw['paymentPageTexts']),
       isFree: raw['isFree'] is bool ? raw['isFree'] as bool : null,
       isExpired: isExpired,
       expiresAt: expiresAt,

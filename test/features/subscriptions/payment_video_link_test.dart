@@ -23,7 +23,7 @@ void main() {
         (tester) async {
           await tester.pumpWidget(_host(PaymentVideoLink(url: url)));
 
-          expect(find.text(PaymentVideoLink.label), findsNothing);
+          expect(find.text(PaymentVideoLink.defaultLabel), findsNothing);
           expect(find.byType(CourseLinkTile), findsNothing);
           expect(find.byType(SvgPicture), findsNothing);
         },
@@ -46,7 +46,7 @@ void main() {
       expect(find.text('فيديو توضيحي لعملية الدفع والاشتراك'), findsOneWidget);
       expect(find.byType(SvgPicture), findsOneWidget);
 
-      await tester.tap(find.text(PaymentVideoLink.label));
+      await tester.tap(find.text(PaymentVideoLink.defaultLabel));
       await tester.tap(find.byType(SvgPicture));
 
       expect(opened, [

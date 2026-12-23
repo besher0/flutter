@@ -324,6 +324,13 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   drawings coloured from the theme). A free course shows `FreeCourseChip(large: true)` where a paid one
   shows its price. The payment page's Telegram video: the backend's `paymentVideoUrl` (system
   setting) when set, else `CoursatySocialLinks.paymentVideo`.
+- Payment page (`payment_qr_screen.dart`): its texts come from the server (`paymentPageTexts`
+  in the course details and in a bundle's `payment`; `PaymentPageTexts`, whose defaults are the
+  old built-in texts, the same as the backend's `DEFAULT_PAYMENT_PAGE_TEXTS`). Up to two account
+  images (`paymentQrUrls`, either may be unset; an older server's single `paymentQrUrl` still
+  works): two scroll in a `PageView` at full size with dots under them (`PaymentAccountImages`),
+  and the download button saves the one shown. Admin: `PATCH system-settings/payment-page`
+  (texts, video), `PATCH|DELETE system-settings/payment-qr/:slot` (1 or 2).
 - Admin-set app updates (`app/widgets/app_update_gate.dart`): the dialog is drawn by
   `AppUpdateLayer` in `MaterialApp.builder`, above the router. ⚠️ Don't show it with `showDialog`:
   the check answers while the splash is up and the splash's `context.go(home)` removed the dialog.

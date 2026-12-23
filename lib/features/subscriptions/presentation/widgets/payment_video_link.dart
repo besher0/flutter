@@ -7,11 +7,18 @@ import 'package:flutter/material.dart';
 /// the payment page (`CoursePaymentInfo.paymentVideoLink`). Shows nothing
 /// for an empty link.
 class PaymentVideoLink extends StatelessWidget {
-  const PaymentVideoLink({super.key, required this.url, this.onOpen});
+  const PaymentVideoLink({
+    super.key,
+    required this.url,
+    this.onOpen,
+    this.label = defaultLabel,
+  });
 
-  static const String label = 'فيديو توضيحي لعملية الدفع والاشتراك';
+  /// The default; the server's `videoLinkLabel` replaces it.
+  static const String defaultLabel = 'فيديو توضيحي لعملية الدفع والاشتراك';
 
   final String? url;
+  final String label;
 
   /// Opens the link; defaults to the external app (Telegram).
   final Future<void> Function(String url)? onOpen;

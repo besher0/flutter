@@ -2,25 +2,42 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/widgets/skeleton/skeleton.dart';
 
-/// Payment page first load: course summary, the three steps, the QR card and
-/// the action button, at the real page's sizes (max width 560).
+/// Payment page first load, in the real page's shapes and sizes (max width
+/// 560): the summary card, the steps card, the account image card and the
+/// action button.
 class PaymentPageSkeleton extends StatelessWidget {
   const PaymentPageSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    Widget step() => const Padding(
-      padding: EdgeInsets.only(bottom: 8),
-      child: Row(
+    Widget step({bool last = false}) => Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 14),
+      child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SkeletonAvatar(size: 28),
-          SizedBox(width: 10),
+          SkeletonAvatar(size: 30),
+          SizedBox(width: 12),
           Expanded(
-            child: SkeletonText(fontSize: 14, lineHeight: 1.55, lines: 2),
+            child: SkeletonText(fontSize: 14, lineHeight: 1.6, lines: 2),
           ),
         ],
       ),
+    );
+
+    Widget sectionTitle() => Row(
+      children: [
+        SkeletonBox(
+          width: 34,
+          height: 34,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        const SizedBox(width: 10),
+        const SkeletonText(
+          fontSize: 17,
+          lineHeight: kCairoNaturalLineHeight,
+          width: 130,
+        ),
+      ],
     );
 
     return AppShimmer(
@@ -37,31 +54,31 @@ class PaymentPageSkeleton extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SkeletonCard(
-                      radius: 16,
+                      radius: 20,
                       shadow: false,
                       padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
                           SkeletonBox(
-                            width: 56,
-                            height: 56,
-                            borderRadius: BorderRadius.circular(10),
+                            width: 68,
+                            height: 68,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          const SizedBox(width: 12),
-                          const Expanded(
+                          const SizedBox(width: 14),
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                SkeletonText(
+                                const SkeletonText(
                                   fontSize: 16,
-                                  lineHeight: kCairoNaturalLineHeight,
+                                  lineHeight: 1.45,
                                   width: 150,
                                 ),
-                                SizedBox(height: 4),
-                                SkeletonText(
-                                  fontSize: 14,
-                                  lineHeight: kCairoNaturalLineHeight,
-                                  width: 90,
+                                const SizedBox(height: 8),
+                                SkeletonBox(
+                                  width: 150,
+                                  height: 30,
+                                  borderRadius: BorderRadius.circular(30),
                                 ),
                               ],
                             ),
@@ -69,34 +86,45 @@ class PaymentPageSkeleton extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    const SkeletonText(
-                      fontSize: 18,
-                      lineHeight: kCairoNaturalLineHeight,
-                      width: 120,
-                    ),
-                    const SizedBox(height: 12),
-                    step(),
-                    step(),
-                    step(),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 16),
                     SkeletonCard(
                       radius: 18,
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SkeletonBox(
-                            width: qrSize,
-                            height: qrSize,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          const SizedBox(height: 12),
-                          SkeletonBox(
-                            width: 170,
-                            height: 40,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+                          sectionTitle(),
+                          const SizedBox(height: 14),
+                          step(),
+                          step(),
+                          step(last: true),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SkeletonCard(
+                      radius: 18,
+                      padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+                      child: LayoutBuilder(
+                        builder: (context, inner) {
+                          final size = inner.maxWidth < qrSize
+                              ? inner.maxWidth
+                              : qrSize;
+                          return Column(
+                            children: [
+                              SkeletonBox(
+                                width: size,
+                                height: size,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              const SizedBox(height: 14),
+                              SkeletonBox(
+                                height: 48,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(height: 18),

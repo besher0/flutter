@@ -11,6 +11,7 @@ import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context
 import 'package:coursaty_student_and_teacher/features/app/presentation/bloc/app_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/bundles/data/models/bundle_models.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/course_interest_model.dart';
+import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/payment_page_texts.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/data/services/qr_image_saver.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/screens/receipt_upload_screen.dart';
@@ -23,7 +24,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:no_screenshot/no_screenshot.dart';
 import 'package:no_screenshot/screenshot_snapshot.dart';
 
+import '../../../../core/platform/app_layout.dart';
 import '../../../../core/routes/router.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../widgets/payment_skeleton.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
@@ -72,9 +75,11 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           imageUrl: _bundle!.imageUrl,
           basePrice: _bundle!.amount,
           paymentQrUrl: _bundle!.paymentQrUrl,
+          paymentQrUrls: _bundle!.paymentQrUrls,
           paymentVideoUrl: _bundle!.paymentVideoUrl,
           isFree: false,
           isExpired: false,
+          texts: _bundle!.texts,
         );
 
   @override
@@ -120,10 +125,13 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     );
   }
 
-  Future<void> _downloadQr(CoursePaymentInfo info) async {
+  /// Downloads the account image shown ([index] in
+  /// [CoursePaymentInfo.paymentQrUrls]).
+  Future<void> _downloadQr(CoursePaymentInfo info, int index) async {
     if (_downloadingQr) return;
-    final qrUrl = info.paymentQrUrl?.trim();
-    if (qrUrl == null || qrUrl.isEmpty) return;
+    final urls = info.paymentQrUrls;
+    if (index < 0 || index >= urls.length) return;
+    final qrUrl = urls[index];
 
     setState(() => _downloadingQr = true);
     try {
@@ -133,7 +141,9 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
       );
       await (widget.qrImageSaver ?? QrImageSaver()).saveFromUrl(
         url: qrUrl,
-        fileName: 'coursaty_qr_$safeCourseId',
+        fileName: index == 0
+            ? 'coursaty_qr_$safeCourseId'
+            : 'coursaty_qr_${safeCourseId}_${index + 1}',
       );
 
       if (!mounted) return;
@@ -205,7 +215,6 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return BlocConsumer<SubscriptionBloc, SubscriptionState>(
       listenWhen: (previous, current) =>
           previous.saveInterestStatus != current.saveInterestStatus,
@@ -246,8 +255,9 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
         final info = isBundle ? _bundleInfo : state.paymentInfo;
         final loading = !isBundle && state.paymentInfoStatus.isLoading;
         final failed = !isBundle && state.paymentInfoStatus.isFailed;
+        final texts = info?.texts ?? const PaymentPageTexts();
         return Scaffold(
-          appBar: AppBar(title: const Text('الدفع والاشتراك')),
+          appBar: AppBar(title: Text(texts.title)),
           body: SafeArea(
             child: loading
                 ? const PaymentPageSkeleton()
@@ -291,57 +301,52 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                       child: Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 560),
+                          constraints: const BoxConstraints(
+                            maxWidth: kPaymentPageMaxWidth,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _CourseSummary(
                                 info: info,
+                                amountLabel: texts.amountLabel,
                                 bundleCoursesCount: _bundle?.coursesCount,
                               ),
-                              const SizedBox(height: 20),
-                              Text(
-                                'خطوات الاشتراك',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSurface,
+                              const SizedBox(height: 16),
+                              _PaymentSection(
+                                icon: Icons.checklist_rounded,
+                                title: texts.stepsTitle,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _StepsTimeline(
+                                      steps: texts.steps(bundle: isBundle),
+                                    ),
+                                    PaymentVideoLink(
+                                      url: info.paymentVideoLink,
+                                      label: texts.videoLinkLabel,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              const _StepRow(
-                                number: '1',
-                                text:
-                                    'قم بتنزيل صورة QR الشام كاش وادفع المبلغ المطلوب',
-                              ),
-                              const SizedBox(height: 8),
-                              const _StepRow(
-                                number: '2',
-                                text: 'خذ لقطة شاشة لإشعار (إيصال) التحويل .',
-                              ),
-                              const SizedBox(height: 8),
-                              _StepRow(
-                                number: '3',
-                                text: isBundle
-                                    ? 'ارفع اللقطة من زر «رفع الإيصال الآن» في الأسفل، وتُفعَّل الباقة بعد مراجعتها.'
-                                    : 'ارفع اللقطة في نفس الصفحة أو في صفحة اشتراكاتي داخل تبويب اهتماماتي .',
-                              ),
-                              PaymentVideoLink(url: info.paymentVideoLink),
-                              const SizedBox(height: 18),
-                              _QrCard(
-                                url: info.paymentQrUrl!,
-                                size: constraints.maxWidth >= 600 ? 330 : 260,
+                              const SizedBox(height: 16),
+                              PaymentAccountImages(
+                                urls: info.paymentQrUrls,
+                                imageSize: constraints.maxWidth >= 600
+                                    ? 330
+                                    : 260,
                                 isDownloading: _downloadingQr,
-                                onDownload: () => _downloadQr(info),
+                                onDownload: (index) => _downloadQr(info, index),
+                                downloadLabel: texts.qrDownloadLabel,
                                 semanticLabel: isBundle
                                     ? 'رمز QR للدفع الخاص بالباقة'
                                     : 'رمز QR للدفع الخاص بالكورس',
-                                caption: isBundle
-                                    ? 'بعد الدفع ارفع صورة الإيصال لتصل إلى المراجعة وتُفعَّل كورسات الباقة.'
-                                    : 'تنزيل صورة QR أو التقاط لقطة للشاشة يحفظ هذا الكورس تلقائيًا في «اهتماماتي».',
+                                caption: texts.qrCaption(bundle: isBundle),
                               ),
-                              const _QrSupportActions(),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 16),
+                              _QrSupportActions(title: texts.helpTitle),
+                              const SizedBox(height: 20),
                               // A bundle: no «اهتماماتي», the receipt
                               // straight away.
                               if (!_interestSaved && !isBundle)
@@ -383,55 +388,85 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   }
 }
 
-class _CourseSummary extends StatelessWidget {
-  const _CourseSummary({required this.info, this.bundleCoursesCount});
-  final CoursePaymentInfo info;
+/// The page's content width on a wide screen (the skeleton uses it too).
+const double kPaymentPageMaxWidth = 560;
 
-  /// A bundle: its paid courses (shown under the name); null for a course.
+/// What is being bought and how much, on Coursaty's teal (the bundles
+/// page's banner colours).
+class _CourseSummary extends StatelessWidget {
+  const _CourseSummary({
+    required this.info,
+    required this.amountLabel,
+    this.bundleCoursesCount,
+  });
+  final CoursePaymentInfo info;
+  final String amountLabel;
+
+  /// A bundle: its paid courses (shown above the name); null for a course.
   final int? bundleCoursesCount;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final isBundle = bundleCoursesCount != null;
+    final placeholder = Container(
+      width: 64,
+      height: 64,
+      color: Colors.white.withValues(alpha: 0.16),
+      child: Icon(
+        isBundle ? Icons.inventory_2_rounded : Icons.school_rounded,
+        color: Colors.white,
+        size: 28,
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.primaryContainer.withValues(alpha: .42),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: dark
+              ? const [Color(0xFF1F6366), Color(0xFF15474A)]
+              : const [Color(0xFF2A8C90), Color(0xFF1F6366)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: dark ? 0.2 : 0.25),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: info.imageUrl == null || info.imageUrl!.isEmpty
-                ? Container(
-                    width: 56,
-                    height: 56,
-                    color: colors.surface,
-                    child: Icon(
-                      bundleCoursesCount == null
-                          ? Icons.school_outlined
-                          : Icons.inventory_2_outlined,
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: info.imageUrl == null || info.imageUrl!.isEmpty
+                  ? placeholder
+                  : CachedNetworkImage(
+                      imageUrl: info.imageUrl!,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) =>
+                          const ImageSkeleton(width: 64, height: 64),
+                      errorWidget: (_, _, _) => placeholder,
                     ),
-                  )
-                : CachedNetworkImage(
-                    imageUrl: info.imageUrl!,
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => const SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Icon(Icons.school_outlined),
-                    ),
-                  ),
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (bundleCoursesCount != null)
+                if (isBundle)
                   Text(
                     bundleCoursesCount! > 0
                         ? 'باقة • $bundleCoursesCount كورس'
@@ -439,7 +474,7 @@ class _CourseSummary extends StatelessWidget {
                     style: GoogleFonts.cairo(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: colors.secondary,
+                      color: AppColors.secondary,
                     ),
                   ),
                 Text(
@@ -447,17 +482,44 @@ class _CourseSummary extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.cairo(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     fontSize: 16,
+                    height: 1.45,
+                    color: Colors.white,
                   ),
                 ),
                 if (info.isPriceVisible) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'المبلغ المطلوب: ${info.finalPrice} ل.س',
-                    style: GoogleFonts.cairo(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '$amountLabel ',
+                            style: GoogleFonts.cairo(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                          TextSpan(
+                            text: '${info.finalPrice} ل.س',
+                            style: GoogleFonts.cairo(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -470,145 +532,394 @@ class _CourseSummary extends StatelessWidget {
   }
 }
 
-class _StepRow extends StatelessWidget {
-  const _StepRow({required this.number, required this.text});
-  final String number;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
-          shape: BoxShape.circle,
-        ),
-        child: Text(
-          number,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Text(text, style: GoogleFonts.cairo(fontSize: 14, height: 1.55)),
-      ),
-    ],
-  );
-}
-
-class _QrCard extends StatelessWidget {
-  const _QrCard({
-    required this.url,
-    required this.size,
-    required this.isDownloading,
-    required this.onDownload,
-    required this.semanticLabel,
-    required this.caption,
+/// A titled card of the page (steps, help).
+class _PaymentSection extends StatelessWidget {
+  const _PaymentSection({
+    required this.icon,
+    required this.title,
+    required this.child,
   });
-  final String url;
-  final double size;
-  final bool isDownloading;
-  final VoidCallback onDownload;
-  final String semanticLabel;
-  final String caption;
+
+  final IconData icon;
+  final String title;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.primary.withValues(alpha: .22)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 3),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: _cardDecoration(colors),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: colors.primary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.cairo(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 14),
+          child,
         ],
       ),
-      child: Column(
-        children: [
-          Semantics(
-            label: semanticLabel,
+    );
+  }
+}
+
+BoxDecoration _cardDecoration(ColorScheme colors) => BoxDecoration(
+  color: colors.surface,
+  borderRadius: BorderRadius.circular(18),
+  border: Border.all(color: colors.primary.withValues(alpha: .16)),
+  boxShadow: const [
+    BoxShadow(color: Color(0x12000000), blurRadius: 12, offset: Offset(0, 3)),
+  ],
+);
+
+/// Numbered steps joined by a line.
+class _StepsTimeline extends StatelessWidget {
+  const _StepsTimeline({required this.steps});
+  final List<String> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: GoogleFonts.cairo(
+                            color: colors.onPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      if (i < steps.length - 1)
+                        Expanded(
+                          child: Container(
+                            width: 2,
+                            margin: const EdgeInsets.symmetric(vertical: 3),
+                            decoration: BoxDecoration(
+                              color: colors.primary.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: 2,
+                      bottom: i < steps.length - 1 ? 14 : 0,
+                    ),
+                    child: Text(
+                      steps[i],
+                      style: GoogleFonts.cairo(
+                        fontSize: 14,
+                        height: 1.6,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The account image(s) students pay to. Two images scroll side by side
+/// (swipe, or drag with the mouse on desktop) with dots under them; one image
+/// shows alone, without dots. Each keeps the page's full image size.
+class PaymentAccountImages extends StatefulWidget {
+  const PaymentAccountImages({
+    super.key,
+    required this.urls,
+    required this.imageSize,
+    required this.isDownloading,
+    required this.onDownload,
+    required this.downloadLabel,
+    required this.semanticLabel,
+    required this.caption,
+  });
+
+  final List<String> urls;
+
+  /// The image's side; smaller only when the card itself is narrower.
+  final double imageSize;
+  final bool isDownloading;
+
+  /// Downloads the image shown (its index in [urls]).
+  final ValueChanged<int> onDownload;
+  final String downloadLabel;
+  final String semanticLabel;
+  final String caption;
+
+  @override
+  State<PaymentAccountImages> createState() => _PaymentAccountImagesState();
+}
+
+class _PaymentAccountImagesState extends State<PaymentAccountImages> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void didUpdateWidget(covariant PaymentAccountImages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_page >= widget.urls.length) _page = 0;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int page) {
+    if (!_controller.hasClients) return;
+    _controller.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final urls = widget.urls;
+    final many = urls.length > 1;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+      decoration: _cardDecoration(colors),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.maxWidth < widget.imageSize
+              ? constraints.maxWidth
+              : widget.imageSize;
+          Widget image(int index) => Semantics(
+            label: many
+                ? '${widget.semanticLabel} ${index + 1} من ${urls.length}'
+                : widget.semanticLabel,
             image: true,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: CachedNetworkImage(
-                imageUrl: url,
-                width: size,
-                height: size,
-                fit: BoxFit.contain,
-                placeholder: (_, _) => ImageSkeleton(width: size, height: size),
-                errorWidget: (_, _, _) => SizedBox(
+            child: Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: CachedNetworkImage(
+                  imageUrl: urls[index],
                   width: size,
                   height: size,
-                  child: const Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.qr_code_2_outlined, size: 44),
-                        SizedBox(height: 8),
-                        Text('تعذر تحميل رمز الدفع'),
-                      ],
+                  fit: BoxFit.contain,
+                  placeholder: (_, _) =>
+                      ImageSkeleton(width: size, height: size),
+                  errorWidget: (_, _, _) => SizedBox(
+                    width: size,
+                    height: size,
+                    child: const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.qr_code_2_outlined, size: 44),
+                          SizedBox(height: 8),
+                          Text('تعذر تحميل رمز الدفع'),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: isDownloading ? null : onDownload,
-            icon: isDownloading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : SvgPicture.asset(
-                    AppAssets.iconDownload,
-                    width: 20,
-                    height: 20,
-                    colorFilter: ColorFilter.mode(
-                      colors.primary,
-                      BlendMode.srcIn,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!many)
+                image(0)
+              else ...[
+                SizedBox(
+                  height: size,
+                  child: HorizontalMouseDrag(
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: urls.length,
+                      onPageChanged: (page) => setState(() => _page = page),
+                      itemBuilder: (_, index) => image(index),
                     ),
                   ),
-            label: Text(
-              isDownloading ? 'جارٍ تنزيل الصورة...' : 'تنزيل صورة QR',
-              style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              foregroundColor: colors.primary,
-              side: BorderSide(color: colors.primary.withValues(alpha: .7)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                ),
+                const SizedBox(height: 12),
+                PaymentImageDots(
+                  count: urls.length,
+                  current: _page,
+                  onSelect: _goTo,
+                ),
+              ],
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: widget.isDownloading
+                    ? null
+                    : () => widget.onDownload(_page),
+                icon: widget.isDownloading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : SvgPicture.asset(
+                        AppAssets.iconDownload,
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                          colors.primary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                label: Text(
+                  widget.isDownloading
+                      ? 'جارٍ تنزيل الصورة...'
+                      : widget.downloadLabel,
+                  style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  foregroundColor: colors.primary,
+                  side: BorderSide(color: colors.primary.withValues(alpha: .7)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.secondary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.caption,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13,
+                          height: 1.6,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One dot per account image; the shown one is a wider pill. A tap shows
+/// that image.
+class PaymentImageDots extends StatelessWidget {
+  const PaymentImageDots({
+    super.key,
+    required this.count,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final int count;
+  final int current;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          Semantics(
+            button: true,
+            selected: i == current,
+            label: 'الصورة ${i + 1} من $count',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelect(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  width: i == current ? 22 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: i == current
+                        ? colors.primary
+                        : colors.primary.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            caption,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.cairo(
-              fontSize: 13,
-              height: 1.6,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -647,62 +958,52 @@ class _PaymentMessage extends StatelessWidget {
 }
 
 class _QrSupportActions extends StatelessWidget {
-  const _QrSupportActions();
+  const _QrSupportActions({required this.title});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AppBloc, AppState>(
       builder: (context, state) {
         final support = state.customerServiceModel;
-        return Column(
-          children: [
-            const SizedBox(height: 16),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            const SizedBox(height: 10),
-            Text(
-              'هل تحتاج مساعدة في الاشتراك؟',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.cairo(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+        return _PaymentSection(
+          icon: Icons.support_agent_rounded,
+          title: title,
+          child: Row(
+            children: [
+              Expanded(
+                child: _SupportChannelButton(
+                  label: 'واتساب',
+                  icon: SvgPicture.asset(
+                    AppAssets.whatsapp,
+                    width: 20,
+                    height: 20,
+                  ),
+                  color: const Color(0xFF25D366),
+                  url: support?.whatsappUrl,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _SupportChannelButton(
-                    label: 'واتساب',
-                    icon: SvgPicture.asset(
-                      AppAssets.whatsapp,
-                      width: 20,
-                      height: 20,
-                    ),
-                    color: const Color(0xFF25D366),
-                    url: support?.whatsappUrl,
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SupportChannelButton(
+                  label: 'تلغرام',
+                  icon: Image.asset(
+                    AppAssets.telegramIcon,
+                    width: 20,
+                    height: 20,
+                    fit: BoxFit.contain,
                   ),
+                  color: const Color(0xFF179CFF),
+                  // A chat with the technical-support number; Coursaty's
+                  // Telegram channel only when no number is set.
+                  url:
+                      support?.technicalSupportTelegramUrl ??
+                      support?.telegramUrl,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SupportChannelButton(
-                    label: 'تلغرام',
-                    icon: Image.asset(
-                      AppAssets.telegramIcon,
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.contain,
-                    ),
-                    color: const Color(0xFF179CFF),
-                    // A chat with the technical-support number; Coursaty's
-                    // Telegram channel only when no number is set.
-                    url:
-                        support?.technicalSupportTelegramUrl ??
-                        support?.telegramUrl,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         );
       },
     );

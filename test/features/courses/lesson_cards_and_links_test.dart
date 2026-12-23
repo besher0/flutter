@@ -19,7 +19,7 @@ void main() {
     test('minutes, whole hours, hours and minutes', () {
       expect(formatStudyDuration(30 * 60), '30 د');
       expect(formatStudyDuration(3600), '1 ساعة');
-      expect(formatStudyDuration(14 * 3600 + 4 * 60), '14 ساعة و4 د');
+      expect(formatStudyDuration(14 * 3600 + 4 * 60), '14 ساعة و 4 د');
     });
 
     test('no length shows no chip', () {
@@ -100,7 +100,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('12 فيديو'), findsOneWidget);
-      expect(find.text('14 ساعة و4 د'), findsOneWidget);
+      expect(find.text('14 ساعة و 4 د'), findsOneWidget);
 
       // The chips sit at the bottom of the card, with some space under them.
       final card = tester.getRect(find.byType(LectureItem));

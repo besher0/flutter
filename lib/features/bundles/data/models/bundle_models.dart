@@ -3,6 +3,8 @@
 // `GET bundles/me/subscriptions` of the backend's bundles module. Every
 // field is optional and numbers may arrive as int, double or string.
 
+import 'package:coursaty_student_and_teacher/features/subscriptions/data/models/payment_page_texts.dart';
+
 num _num(dynamic value) {
   if (value is num) return value;
   if (value == null) return 0;
@@ -525,7 +527,9 @@ class BundleDetailsModel {
     this.purchaseBlock,
     this.purchaseBlockMessage,
     this.paymentQrUrl,
+    this.paymentQrUrls = const [],
     this.paymentVideoUrl,
+    this.paymentTexts = const PaymentPageTexts(),
   });
 
   final BundleCardModel card;
@@ -542,7 +546,11 @@ class BundleDetailsModel {
   final String? purchaseBlock;
   final String? purchaseBlockMessage;
   final String? paymentQrUrl;
+
+  /// Every account image set (one or two); see [paymentQrUrlsFrom].
+  final List<String> paymentQrUrls;
   final String? paymentVideoUrl;
+  final PaymentPageTexts paymentTexts;
 
   String get id => card.id;
   String get name => card.name;
@@ -597,7 +605,12 @@ class BundleDetailsModel {
       purchaseBlock: _str(json['purchaseBlock']),
       purchaseBlockMessage: _str(json['purchaseBlockMessage']),
       paymentQrUrl: _str(payment?['paymentQrUrl']),
+      paymentQrUrls: paymentQrUrlsFrom(
+        payment?['paymentQrUrls'],
+        _str(payment?['paymentQrUrl']),
+      ),
       paymentVideoUrl: _str(payment?['paymentVideoUrl']),
+      paymentTexts: PaymentPageTexts.fromJson(payment?['paymentPageTexts']),
     );
   }
 }
@@ -679,8 +692,10 @@ class BundlePaymentTarget {
     required this.amount,
     this.imageUrl,
     this.paymentQrUrl,
+    this.paymentQrUrls = const [],
     this.paymentVideoUrl,
     this.coursesCount = 0,
+    this.texts = const PaymentPageTexts(),
   });
 
   final String bundleId;
@@ -690,8 +705,10 @@ class BundlePaymentTarget {
   final num amount;
   final String? imageUrl;
   final String? paymentQrUrl;
+  final List<String> paymentQrUrls;
   final String? paymentVideoUrl;
   final int coursesCount;
+  final PaymentPageTexts texts;
 
   factory BundlePaymentTarget.fromDetails(BundleDetailsModel details) =>
       BundlePaymentTarget(
@@ -700,7 +717,9 @@ class BundlePaymentTarget {
         amount: details.amountToPay,
         imageUrl: details.card.imageUrl,
         paymentQrUrl: details.paymentQrUrl,
+        paymentQrUrls: details.paymentQrUrls,
         paymentVideoUrl: details.paymentVideoUrl,
+        texts: details.paymentTexts,
         coursesCount:
             details.personalPricing?.payableCoursesCount ??
             details.pricing.coursesCount,

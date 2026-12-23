@@ -67,7 +67,7 @@ class TintChip extends StatelessWidget {
   }
 }
 
-/// «45 د», «1 ساعة», «1 ساعة و30 د», «14 ساعة و4 د». Under a minute shows
+/// «45 د», «1 ساعة», «1 ساعة و 30 د», «14 ساعة و 4 د». Under a minute shows
 /// «1 د». Null for no duration (unknown or zero).
 String? formatStudyDuration(int? seconds) {
   if (seconds == null || seconds <= 0) return null;
