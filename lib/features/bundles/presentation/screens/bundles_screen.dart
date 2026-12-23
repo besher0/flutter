@@ -37,11 +37,10 @@ class _BundlesScreenState extends State<BundlesScreen> {
   @override
   void initState() {
     super.initState();
-    final bloc = context.read<BundlesBloc>();
-    // Coming back to the tab keeps the list (and its filters).
-    if (bloc.state.bundles.isInitial || bloc.state.bundles.isFailure) {
-      bloc.add(LoadBundles());
-    }
+    // Coming back to the tab keeps the list and its filters on screen and
+    // refreshes it quietly: on Windows there is no pull-to-refresh, and a
+    // list loaded once (even an empty one) stayed until the app restarted.
+    context.read<BundlesBloc>().add(LoadBundles());
   }
 
   /// Completes when the first page arrived (the spinner waits for it).
@@ -152,8 +151,10 @@ class _BundlesScreenState extends State<BundlesScreen> {
                         ),
                       )
                     else if (list.items.isEmpty)
+                      // `hasScrollBody: true`: the empty state scrolls itself
+                      // (LayoutBuilder), and `false` asks it for intrinsic
+                      // sizes, which a LayoutBuilder can't give (blank page).
                       SliverFillRemaining(
-                        hasScrollBody: false,
                         child: EmptyContentState(
                           kind: EmptyContentKind.bundles,
                           title: filtered
