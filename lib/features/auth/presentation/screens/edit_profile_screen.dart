@@ -250,6 +250,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               controller: telegram,
                               keyboardType: TextInputType.url,
                               validator: TelegramUsername.validate,
+                              // Reads «@username», not «username@».
+                              textDirection: TextDirection.ltr,
                             ),
                             CoursatyTextField(
                               validator: _validateRequired,

@@ -19,6 +19,7 @@ class CoursatyTextField extends StatefulWidget {
     this.minLines = 1,
     this.inputFormatters,
     this.onFieldSubmitted,
+    this.textDirection = TextDirection.rtl,
   });
 
   final TextEditingController? controller;
@@ -35,6 +36,10 @@ class CoursatyTextField extends StatefulWidget {
   final VoidCallback? onTap;
   final int minLines;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Direction of the typed text and the hint (right-aligned either way):
+  /// [TextDirection.ltr] for Latin values such as «@username».
+  final TextDirection textDirection;
 
   @override
   State<CoursatyTextField> createState() => _CoursatyTextFieldState();
@@ -80,13 +85,14 @@ class _CoursatyTextFieldState extends State<CoursatyTextField> {
               maxLines: widget.minLines + 1,
               inputFormatters: widget.inputFormatters,
               textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
+              textDirection: widget.textDirection,
               onFieldSubmitted: widget.onFieldSubmitted,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               decoration: InputDecoration(
                 hintText: widget.hint ?? widget.label,
+                hintTextDirection: widget.textDirection,
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.greyNormal,
                 ),

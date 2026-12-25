@@ -100,21 +100,29 @@ class StudyStatsChips extends StatelessWidget {
     if ((count == null || count <= 0) && duration == null) {
       return const SizedBox.shrink();
     }
+    final hasCount = count != null && count > 0;
+    // One line always: lesson cards have a fixed height, and a second line
+    // (a lesson over an hour beside its video count, on a narrow card)
+    // overflowed them. Too little room shrinks the chips a little instead.
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          if (count != null && count > 0)
-            TintChip(iconPath: AppAssets.iconPlayCircle, text: '$count فيديو'),
-          if (duration != null)
-            TintChip(
-              iconPath: AppAssets.iconTimer,
-              text: duration,
-              tone: ChipTone.amber,
-            ),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasCount)
+              TintChip(iconPath: AppAssets.iconPlayCircle, text: '$count فيديو'),
+            if (hasCount && duration != null) const SizedBox(width: 8),
+            if (duration != null)
+              TintChip(
+                iconPath: AppAssets.iconTimer,
+                text: duration,
+                tone: ChipTone.amber,
+              ),
+          ],
+        ),
       ),
     );
   }

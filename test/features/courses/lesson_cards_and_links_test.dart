@@ -108,4 +108,54 @@ void main() {
       expect(card.bottom - chips.bottom, inInclusiveRange(8, 16));
     });
   }
+
+  // The teacher's lesson list: fixed 100 px cards with an edit button. A
+  // lesson over an hour («1 ساعة و 28 د») used to push its length chip to a
+  // second line and overflow the card.
+  for (final width in const [288.0, 343.0, 398.0]) {
+    testWidgets('teacher lesson card keeps both chips on one line at '
+        '${width.toInt()}w', (tester) async {
+      tester.view.physicalSize = Size(width + 32, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(375, 812),
+          builder: (_, _) => MaterialApp(
+            theme: AppTheme.light,
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: width,
+                      height: 100,
+                      child: LectureItem(
+                        index: 0,
+                        lectureName: 'أسئلة دورات الدفعة 27 ( الفئات الأولى )',
+                        videosCount: 13,
+                        videosDurationSeconds: 14 * 3600 + 48 * 60,
+                        onEdit: () {},
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final count = tester.getRect(find.text('13 فيديو'));
+      final length = tester.getRect(find.text('14 ساعة و 48 د'));
+      expect(length.center.dy, moreOrLessEquals(count.center.dy, epsilon: 1));
+      final card = tester.getRect(find.byType(LectureItem));
+      expect(length.bottom, lessThanOrEqualTo(card.bottom));
+    });
+  }
 }
