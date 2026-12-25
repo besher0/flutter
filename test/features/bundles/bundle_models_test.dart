@@ -145,9 +145,9 @@ void main() {
   });
 
   test('Arabic course counts', () {
-    expect(coursesCountLabel(1), 'كورس واحد');
-    expect(coursesCountLabel(2), 'كورسان');
-    expect(coursesCountLabel(5), '5 كورسات');
+    expect(coursesCountLabel(1), '1 كورس');
+    expect(coursesCountLabel(2), '2 كورس');
+    expect(coursesCountLabel(3), '3 كورس');
     expect(coursesCountLabel(12), '12 كورس');
   });
 }

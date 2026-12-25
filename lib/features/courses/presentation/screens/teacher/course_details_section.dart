@@ -67,6 +67,9 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
   late final ValueNotifier<bool> isFreeNotifier;
   late final ValueNotifier<bool> isPriceVisibleNotifier;
 
+  /// The discussion group is open to everyone (off: subscribers only).
+  late final ValueNotifier<bool> isGroupPublicNotifier;
+
   bool isFieldsInitialized = false;
   DateTime? expiredDate;
   String? categoryId;
@@ -77,6 +80,7 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
     chooseFile = ValueNotifier(null);
     isFreeNotifier = ValueNotifier(false);
     isPriceVisibleNotifier = ValueNotifier(true);
+    isGroupPublicNotifier = ValueNotifier(false);
     courseName = TextEditingController();
     courseDescription = TextEditingController();
     courseDiscussionGroup = TextEditingController();
@@ -106,6 +110,7 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
     price.dispose();
     chooseFile.dispose();
     isPriceVisibleNotifier.dispose();
+    isGroupPublicNotifier.dispose();
     super.dispose();
   }
 
@@ -459,6 +464,14 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
             controller: courseDiscussionGroup,
           ),
           10.verticalSpace,
+          // Changeable at any time (create and edit).
+          IsFreeCourseTile(
+            isFreeNotifier: isGroupPublicNotifier,
+            title: 'كروب المناقشة متاح للجميع',
+            description:
+                'عند إلغاء هذا الخيار يصل إلى الكروب الطلاب المشتركون بالكورس فقط',
+          ),
+          10.verticalSpace,
           CoursatyTextField(
             label: ' رابط فيديو تعريفي(يوتيوب) (اختياري)',
             hint: 'رابط فيديو تعريفي(يوتيوب) (اختياري)',
@@ -606,6 +619,7 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
                           // link shown on the course page.
                           telegramUrl: _discussionGroupUrl,
                           discussionGroupUrl: _discussionGroupUrl,
+                          isDiscussionGroupPublic: isGroupPublicNotifier.value,
                           introVideoUrl: courseYoutube.text.trim().isEmpty
                               ? null
                               : courseYoutube.text,
@@ -681,6 +695,8 @@ class _CourseDetailsSectionState extends State<CourseDetailsSection> {
             .toString();
         isFreeNotifier.value = data.course?.isFree ?? false;
         isPriceVisibleNotifier.value = data.course?.isPriceVisible ?? true;
+        isGroupPublicNotifier.value =
+            data.details?.isDiscussionGroupPublic ?? false;
         expiredDate = data.details?.expiresAt;
         expiredController.text = expiredDate?.dmy ?? '';
       });

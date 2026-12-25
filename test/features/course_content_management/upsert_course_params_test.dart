@@ -25,6 +25,24 @@ void main() {
     expect(map['discountedPrice'], 40000);
     expect(map['isFree'], isFalse);
     expect(map.containsKey('expiresAt'), isTrue);
+    // Subscribers only unless the teacher opens the group.
+    expect(map['isDiscussionGroupPublic'], isFalse);
+  });
+
+  test('the group access is sent on create and on edit', () {
+    UpsertCourseParams open({String? courseId}) => UpsertCourseParams(
+      name: 'كورس',
+      description: 'وصف',
+      subjectId: 's1',
+      categoryId: 'c1',
+      price: 0,
+      discountedPrice: 0,
+      isFree: false,
+      isDiscussionGroupPublic: true,
+      courseId: courseId,
+    );
+    expect(open().map['isDiscussionGroupPublic'], isTrue);
+    expect(open(courseId: 'id-1').map['isDiscussionGroupPublic'], isTrue);
   });
 
   test('an edit sends only the course details the teacher may change', () {
@@ -37,6 +55,7 @@ void main() {
       'introVideoUrl',
       'telegramUrl',
       'discussionGroupUrl',
+      'isDiscussionGroupPublic',
     });
     // An emptied intro video is cleared on the server.
     expect(map['introVideoUrl'], isNull);

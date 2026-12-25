@@ -44,6 +44,9 @@ class Teacher {
   final String? description;
   final String? image;
   final String? instagramUrl;
+
+  /// Telegram username without «@» (students write to the teacher).
+  final String? telegramUsername;
   final int? likesCount;
   final DateTime? createdAt;
   final Count? count;
@@ -57,6 +60,7 @@ class Teacher {
     this.createdAt,
     this.count,
     this.instagramUrl,
+    this.telegramUsername,
   });
 
   Teacher copyWith({
@@ -64,6 +68,7 @@ class Teacher {
     String? name,
     String? description,
     String? instagramUrl,
+    String? telegramUsername,
     String? image,
     int? likesCount,
     DateTime? createdAt,
@@ -77,6 +82,7 @@ class Teacher {
     createdAt: createdAt ?? this.createdAt,
     count: count ?? this.count,
     instagramUrl: instagramUrl ?? this.instagramUrl,
+    telegramUsername: telegramUsername ?? this.telegramUsername,
   );
 
   factory Teacher.fromJson(Map<String, dynamic> json) => Teacher(
@@ -85,6 +91,7 @@ class Teacher {
     description: json["description"],
     image: json["image"],
     instagramUrl: json["instagramUrl"],
+    telegramUsername: json["telegramUsername"] as String?,
     likesCount: json["likesCount"],
     createdAt: json["createdAt"] == null
         ? null
@@ -99,6 +106,7 @@ class Teacher {
     "image": image,
     "likesCount": likesCount,
     "instagramUrl": instagramUrl,
+    "telegramUsername": telegramUsername,
     "createdAt": createdAt?.toIso8601String(),
     "_count": count?.toJson(),
   };

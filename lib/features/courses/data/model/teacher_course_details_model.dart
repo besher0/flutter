@@ -133,6 +133,9 @@ class Details {
 
   /// Course Telegram link. The backend sends it under `details`.
   final String? telegramUrl;
+
+  /// The group is open to everyone (false: subscribers only).
+  final bool? isDiscussionGroupPublic;
   final int? studentsCount;
   final Season? year;
   final Season? season;
@@ -156,6 +159,7 @@ class Details {
     this.introVideoUrl,
     this.discussionGroupUrl,
     this.telegramUrl,
+    this.isDiscussionGroupPublic,
     this.studentsCount,
     this.year,
     this.season,
@@ -180,6 +184,7 @@ class Details {
     String? introVideoUrl,
     String? discussionGroupUrl,
     String? telegramUrl,
+    bool? isDiscussionGroupPublic,
     int? studentsCount,
     Season? year,
     Season? season,
@@ -202,6 +207,8 @@ class Details {
     introVideoUrl: introVideoUrl ?? this.introVideoUrl,
     discussionGroupUrl: discussionGroupUrl ?? this.discussionGroupUrl,
     telegramUrl: telegramUrl ?? this.telegramUrl,
+    isDiscussionGroupPublic:
+        isDiscussionGroupPublic ?? this.isDiscussionGroupPublic,
     studentsCount: studentsCount ?? this.studentsCount,
     year: year ?? this.year,
     season: season ?? this.season,
@@ -228,6 +235,7 @@ class Details {
     introVideoUrl: json["introVideoUrl"],
     discussionGroupUrl: json["discussionGroupUrl"],
     telegramUrl: json["telegramUrl"] as String?,
+    isDiscussionGroupPublic: json["isDiscussionGroupPublic"] as bool?,
     studentsCount: json["studentsCount"],
     year: json["year"] == null ? null : Season.fromJson(json["year"]),
     season: json["season"] == null ? null : Season.fromJson(json["season"]),
@@ -252,6 +260,7 @@ class Details {
     "introVideoUrl": introVideoUrl,
     "discussionGroupUrl": discussionGroupUrl,
     "telegramUrl": telegramUrl,
+    "isDiscussionGroupPublic": isDiscussionGroupPublic,
     "studentsCount": studentsCount,
     "year": year?.toJson(),
     "season": season?.toJson(),

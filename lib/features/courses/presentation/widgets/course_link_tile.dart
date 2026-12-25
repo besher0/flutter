@@ -11,9 +11,13 @@ class CourseLinkTile extends StatelessWidget {
     required this.assetUrl,
     required this.onTap,
     this.isSvg = false,
+    this.subtitle,
   });
 
   final String title;
+
+  /// A small line under the title («للمشتركين فقط»).
+  final String? subtitle;
   final String assetUrl;
   final VoidCallback onTap;
   final bool isSvg;
@@ -38,13 +42,31 @@ class CourseLinkTile extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(
-                title,
-                style: GoogleFonts.cairo(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.cairo(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: GoogleFonts.cairo(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],

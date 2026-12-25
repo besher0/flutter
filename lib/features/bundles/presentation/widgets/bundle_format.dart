@@ -31,13 +31,9 @@ String bundleMoneyWithCurrency(num value) => '${bundleMoney(value)} ل.س';
 String bundlePercent(num value) =>
     '${value == value.roundToDouble() ? value.round() : value.toStringAsFixed(1)}%';
 
-/// Arabic count of courses: «كورس واحد», «كورسان», «5 كورسات», «12 كورس».
-String coursesCountLabel(int count) {
-  if (count == 1) return 'كورس واحد';
-  if (count == 2) return 'كورسان';
-  if (count >= 3 && count <= 10) return '$count كورسات';
-  return '$count كورس';
-}
+/// Count of courses as the product owner wants it on every bundle:
+/// «1 كورس», «2 كورس», «3 كورس»… (number first, «كورس» always).
+String coursesCountLabel(int count) => '$count كورس';
 
 /// Days left until [date] (0 today, negative when past).
 int daysUntil(DateTime date, {DateTime? now}) {

@@ -8,9 +8,10 @@ List<ResolutionModel> resolutionModelFromJson(List<dynamic> data) =>
     List<ResolutionModel>.from(data.map(ResolutionModel.fromJson));
 
 /// The qualities a viewer may pick (watch or download): from the lowest up
-/// (240p, 360p, 480p…), without 1080p and above (owner's decision: heavy for
-/// the students' connections and devices). A video that only has those keeps
-/// them, so it still plays.
+/// (360p, 480p…), without 1080p and above (owner's decision: heavy for the
+/// students' connections and devices) and without 240p and below (turned
+/// off on Bunny 2026-12-25; older videos still have it). A video that only
+/// has hidden qualities keeps them, so it still plays.
 List<ResolutionModel> selectableResolutions(List<ResolutionModel> all) {
   final known =
       [
@@ -23,7 +24,7 @@ List<ResolutionModel> selectableResolutions(List<ResolutionModel> all) {
       );
   final allowed = [
     for (final resolution in known)
-      if (resolutionHeight(resolution.resolution)! < maxSelectableHeight)
+      if (isSelectableHeight(resolutionHeight(resolution.resolution)!))
         resolution,
   ];
   return allowed.isNotEmpty ? allowed : known;
@@ -31,6 +32,13 @@ List<ResolutionModel> selectableResolutions(List<ResolutionModel> all) {
 
 /// Qualities from this height up are not offered.
 const maxSelectableHeight = 1080;
+
+/// Qualities below this height (240p, 144p) are not offered.
+const minSelectableHeight = 360;
+
+/// A quality the app offers: from 360p up to below 1080p.
+bool isSelectableHeight(int height) =>
+    height >= minSelectableHeight && height < maxSelectableHeight;
 
 /// The height of a quality label: "720p" → 720, "1280x720" → 720.
 int? resolutionHeight(String? label) {

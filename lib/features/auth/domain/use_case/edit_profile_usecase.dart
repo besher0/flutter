@@ -22,6 +22,9 @@ class UpdateProfileParams {
   final String? gender;
   final String? phone;
   final String? instagramUrl;
+
+  /// A teacher's Telegram username ('' removes it).
+  final String? telegramUsername;
   final String? universityNumber;
   final String? description;
   String? imageUrl;
@@ -31,6 +34,7 @@ class UpdateProfileParams {
     this.gender,
     this.phone,
     this.instagramUrl,
+    this.telegramUsername,
     this.universityNumber,
     this.imageUrl,
     this.description,
@@ -41,6 +45,7 @@ class UpdateProfileParams {
     if (gender != null) "gender": gender,
     if (phone != null) "phone": phone,
     if (instagramUrl != null) "instagramUrl": instagramUrl,
+    if (telegramUsername != null) "telegramUsername": telegramUsername,
     if (universityNumber != null) "universityNumber": universityNumber,
     if (imageUrl != null) "image": imageUrl,
     if (description != null) "description": description,

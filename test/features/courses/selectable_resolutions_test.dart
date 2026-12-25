@@ -6,7 +6,7 @@ List<String?> labels(List<ResolutionModel> list) => [
 ];
 
 void main() {
-  test('qualities go from the lowest up, without 1080p', () {
+  test('qualities go from the lowest up, without 1080p nor 240p', () {
     final offered = selectableResolutions([
       ResolutionModel(resolution: '720p'),
       ResolutionModel(resolution: '1080p'),
@@ -14,7 +14,7 @@ void main() {
       ResolutionModel(resolution: '480p'),
       ResolutionModel(resolution: '360p'),
     ]);
-    expect(labels(offered), ['240p', '360p', '480p', '720p']);
+    expect(labels(offered), ['360p', '480p', '720p']);
   });
 
   test('labels as width x height sort by the height', () {
@@ -31,6 +31,13 @@ void main() {
       ResolutionModel(resolution: '1080p'),
     ]);
     expect(labels(offered), ['1080p']);
+  });
+
+  test('a video with only 240p keeps it (it must still play)', () {
+    expect(
+      labels(selectableResolutions([ResolutionModel(resolution: '240p')])),
+      ['240p'],
+    );
   });
 
   test('labels without a number are left out', () {

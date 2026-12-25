@@ -211,6 +211,9 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   swaps the proxy's upstream token/header (`await updateUpstream`). ⚠️ Never renew by calling
   `setupDataSource` while playing — better_player hides the video until the next play event, which was
   the black flash every ~4 minutes (signed URLs live 300 s).
+- Video qualities offered (`selectableResolutions`, `selectHlsVariant`): 360p up to below 1080p.
+  240p was turned off on Bunny on 2026-12-25 and is hidden for older videos too (a video with
+  only hidden qualities keeps them; a saved «240p» plays the lowest allowed one).
 - Player performance rules (`app/widgets/my_video_widget_better_player.dart`): the controller is a
   `SmoothSeekBetterPlayerController` (`smooth_seek_controller.dart`) — better_player's progress bars seek
   on every drag update (~60/s), so seeks are merged (one at a time, ≥300 ms apart, ending at the last
@@ -255,7 +258,14 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   show three links as plain icon + label (`CourseLinkTile`, vector `AppAssets.telegramLogo`): Coursaty's
   Telegram channel and Instagram page (`CoursatySocialLinks` in
   `core/common/constant/configuration/social_links.dart`), then the course's teacher group
-  (`telegramUrl`, subscribers only, hidden on the iPhone with paid content).
+  (`telegramUrl`). The teacher chooses in the course form whether the group is open to everyone
+  or to subscribers only (`isDiscussionGroupPublic`, default subscribers only, changeable any
+  time); for a subscribers-only group the server sends the link only to those who have the
+  course (`hasDiscussionGroup` tells the app a group exists, the tile then offers to subscribe;
+  hidden on the iPhone with paid content). A teacher who sets a Telegram username in their
+  profile (`telegramUsername`, without «@», rules in `core/utils/telegram_username.dart` = the
+  backend's) gets a «تواصل مع أ. …» card under their name on the online course page
+  (`TeacherTelegramCard`), for everyone.
 - **Windows desktop** (branch `feat/windows-desktop`, teachers and students; plan and status in
   `WINDOWS_STUDENT_PLAN.md`): one codebase. Ask
   `AppPlatform` (`core/platform/app_platform.dart`) before using a phone-only plugin — no Windows
@@ -332,7 +342,9 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   old built-in texts, the same as the backend's `DEFAULT_PAYMENT_PAGE_TEXTS`). Up to two account
   images (`paymentQrUrls`, either may be unset; an older server's single `paymentQrUrl` still
   works): two scroll in a `PageView` at full size with dots under them (`PaymentAccountImages`),
-  and the download button saves the one shown. Admin: `PATCH system-settings/payment-page`
+  and the download button saves the one shown. «رفع الإيصال الآن» sits right under the
+  download button (`belowDownload`; a course shows it once saved in «اهتماماتي»); no «لاحقًا»
+  button and no QR caption box any more (2026-12-25; the admin's `qrCaption` text is unused). Admin: `PATCH system-settings/payment-page`
   (texts, video), `PATCH|DELETE system-settings/payment-qr/:slot` (1 or 2; the server refuses
   deleting the last account image left). The page lifts the screenshot block while open; a
   screenshot itself does nothing (it used to save the course to «اهتماماتي» with a snackbar —

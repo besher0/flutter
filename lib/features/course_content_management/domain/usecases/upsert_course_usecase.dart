@@ -37,6 +37,10 @@ class UpsertCourseParams {
   final String? introVideoUrl;
   final String? discussionGroupUrl;
   final String? telegramUrl;
+
+  /// Who opens the discussion group: everyone (true) or subscribers only.
+  /// Editable at any time.
+  final bool isDiscussionGroupPublic;
   final String? instagramUrl;
   final String? courseId;
 
@@ -58,6 +62,7 @@ class UpsertCourseParams {
     this.introVideoUrl,
     this.discussionGroupUrl,
     this.telegramUrl,
+    this.isDiscussionGroupPublic = false,
     this.instagramUrl,
     this.courseId,
     this.seasonId,
@@ -82,6 +87,7 @@ class UpsertCourseParams {
     "introVideoUrl": introVideoUrl,
     "telegramUrl": telegramUrl,
     "discussionGroupUrl": discussionGroupUrl,
+    "isDiscussionGroupPublic": isDiscussionGroupPublic,
   };
 
   Map<String, dynamic> get _createMap => {
@@ -104,6 +110,7 @@ class UpsertCourseParams {
     if (introVideoUrl != null) "introVideoUrl": introVideoUrl,
     if (telegramUrl != null) "telegramUrl": telegramUrl,
     if (discussionGroupUrl != null) "discussionGroupUrl": discussionGroupUrl,
+    "isDiscussionGroupPublic": isDiscussionGroupPublic,
     if (instagramUrl != null) "instagramUrl": instagramUrl,
   };
 }

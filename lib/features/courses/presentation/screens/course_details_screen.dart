@@ -4,6 +4,7 @@ import 'package:coursaty_student_and_teacher/features/courses/presentation/widge
 import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/features/study_progress/presentation/widgets/studied_toggle.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_link_tile.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/teacher_telegram_card.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -419,6 +420,16 @@ class _DetailsTab extends StatelessWidget {
             orElse: () => null,
           );
 
+  /// A group exists (its link may be withheld: subscribers only).
+  bool get _hasGroup =>
+      _telegramUrl != null || details.hasDiscussionGroup == true;
+
+  /// The teacher's Telegram username, when set in their profile.
+  String? get _teacherTelegram {
+    final value = details.teacher?.telegramUsername?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -470,6 +481,13 @@ class _DetailsTab extends StatelessWidget {
             ),
           ],
         ),
+        if (_teacherTelegram != null) ...[
+          const SizedBox(height: 14),
+          TeacherTelegramCard(
+            username: _teacherTelegram!,
+            teacherName: details.teacher?.name,
+          ),
+        ],
         const SizedBox(height: 12),
         Divider(color: AppColors.secondary.withValues(alpha: 0.2)),
         const SizedBox(height: 12),
@@ -578,30 +596,33 @@ class _DetailsTab extends StatelessWidget {
               title: "صفحة الإنستجرام",
             ),
             15.verticalSpace,
-            if (_telegramUrl != null) ...{
+            if (_hasGroup) ...{
               BlocBuilder<HomeBloc, HomeState>(
                 builder: (context, state) {
+                  // The teacher chooses: open to everyone, or subscribers
+                  // only (then the server sends the link only to them).
+                  final public = details.isDiscussionGroupPublic == true;
                   final subscribed =
                       state.activeCourses.any((item) => item.id == course.id) ||
                       (course.isFree ?? false);
+                  final canOpen =
+                      (public || subscribed) && _telegramUrl != null;
                   // A subscribers-only group would only lead to a purchase.
-                  if (!subscribed && PaidContentPolicy.hidePaid) {
+                  if (!canOpen && PaidContentPolicy.hidePaid) {
                     return const SizedBox.shrink();
                   }
                   return CourseLinkTile(
                     assetUrl: AppAssets.telegramLogo,
                     isSvg: true,
                     onTap: () {
-                      if (!state.activeCourses.any(
-                            (item) => item.id == course.id,
-                          ) &&
-                          !(course.isFree ?? false)) {
+                      if (!canOpen) {
                         showPaidContentDialog(context, courseId: course.id!);
                         return;
                       }
                       HelperFunctions.urlLauncher(_telegramUrl!);
                     },
                     title: "غروب المناقشة مع الأستاذ",
+                    subtitle: public ? 'متاح للجميع' : 'للمشتركين فقط',
                   );
                 },
               ),

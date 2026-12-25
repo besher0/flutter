@@ -413,6 +413,28 @@ void main() {
       );
     });
 
+    test('an old video\'s 240p variant is never played', () {
+      const withLow =
+          '#EXTM3U\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=426x240\n240p/video.m3u8\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\n360p/video.m3u8\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=1400000,RESOLUTION=854x480\n480p/video.m3u8\n';
+      // A «240p» saved by an older version gets the lowest allowed quality.
+      expect(
+        selectHlsVariant(withLow, base, '240p').toString(),
+        'https://gw.example/guid/360p/video.m3u8',
+      );
+      // Only 240p: it still plays.
+      expect(
+        selectHlsVariant(
+          '#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=426x240\n240p/video.m3u8\n',
+          base,
+          '360p',
+        ).toString(),
+        'https://gw.example/guid/240p/video.m3u8',
+      );
+    });
+
     test('keeps a Bunny path token for absolute variant paths', () {
       final signed = Uri.parse(
         'https://vz.b-cdn.net/bcdn_token=abc&expires=1&token_path=%2Fguid%2F/guid/playlist.m3u8',

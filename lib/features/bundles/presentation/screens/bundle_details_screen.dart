@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -352,9 +353,7 @@ class _QuickFacts extends StatelessWidget {
           child: _Fact(
             icon: Icons.layers_rounded,
             value: '${courses.length}',
-            label: courses.length >= 3 && courses.length <= 10
-                ? 'كورسات'
-                : 'كورس',
+            label: 'كورس',
           ),
         ),
         const SizedBox(width: 10),
@@ -562,17 +561,6 @@ class _StandardPrice extends StatelessWidget {
             const SizedBox(height: 10),
             _SavedPill(
               text: 'وفّر ${bundleMoneyWithCurrency(pricing.discountAmount)}',
-            ),
-          ],
-          if (pricing.coursesCount > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              'بدلاً من شراء ${coursesCountLabel(pricing.coursesCount)} كلٌّ على حدة',
-              style: GoogleFonts.cairo(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: scheme.onSurface.withValues(alpha: 0.55),
-              ),
             ),
           ],
         ],
@@ -950,6 +938,7 @@ class _StatusCard extends StatelessWidget {
 // ------------------------------------------------------------------- buy
 
 /// The buy button (off, with the server's reason, when buying is blocked).
+/// A receipt under review: no button, only [BundlePendingNotice].
 class _BuyAction extends StatelessWidget {
   const _BuyAction({required this.details, required this.onBuy});
 
@@ -958,6 +947,7 @@ class _BuyAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (details.pendingRequest != null) return const BundlePendingNotice();
     final scheme = Theme.of(context).colorScheme;
     final can = details.canPurchase;
     return Column(
@@ -995,6 +985,42 @@ class _BuyAction extends StatelessWidget {
           onPressed: can ? onBuy : null,
         ),
       ],
+    );
+  }
+}
+
+/// Where the buy button was, while the student's receipt is under review.
+class BundlePendingNotice extends StatelessWidget {
+  const BundlePendingNotice({super.key});
+
+  static const text = 'طلبك قيد المعالجة، سيتم الموافقة عليه في أقل من 24 ساعة';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.hourglass_top_rounded,
+            size: 22,
+            color: AppColors.secondary,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface.withValues(alpha: 0.8),
+              height: 1.55,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1099,13 +1125,8 @@ class _IncludedCourseTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final unavailable = !course.isAvailable;
     final url = course.imageUrl?.trim();
+    // Only the year and the semester (the product owner's choice).
     final chips = <Widget>[
-      if (course.subject?.name.isNotEmpty == true)
-        ChipWidget(
-          text: course.subject!.name,
-          iconPath: AppAssets.iconBook,
-          iconColor: scheme.primary,
-        ),
       if (course.year?.name.isNotEmpty == true)
         ChipWidget(
           text: course.year!.name,
@@ -1116,12 +1137,6 @@ class _IncludedCourseTile extends StatelessWidget {
         ChipWidget(
           text: course.season!.name,
           iconPath: AppAssets.iconDocument,
-          iconColor: scheme.primary,
-        ),
-      if (course.lecturesCount > 0)
-        ChipWidget(
-          text: '${course.lecturesCount} درس',
-          iconPath: AppAssets.iconPlayCircle,
           iconColor: scheme.primary,
         ),
     ];
@@ -1150,17 +1165,11 @@ class _IncludedCourseTile extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
-                width: 88,
-                height: 88,
+                width: 120,
+                height: 80,
                 child: url == null || url.isEmpty
                     ? const BundleImagePlaceholder()
-                    : CachedNetworkImage(
-                        imageUrl: url,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) => const ImageSkeleton(),
-                        errorWidget: (_, _, _) =>
-                            const BundleImagePlaceholder(),
-                      ),
+                    : _WholeCourseImage(url: url),
               ),
             ),
             const SizedBox(width: 12),
@@ -1188,30 +1197,6 @@ class _IncludedCourseTile extends StatelessWidget {
                       _CourseStateBadge(course: course),
                     ],
                   ),
-                  if (course.teacher != null) ...[
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        TeacherAvatarsStack(
-                          teachers: [course.teacher!],
-                          size: 20,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            course.teacher!.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.cairo(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurface.withValues(alpha: 0.65),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                   if (chips.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     SingleChildScrollView(
@@ -1253,6 +1238,40 @@ class _IncludedCourseTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A course picture shown whole, whatever its shape: the picture fits the
+/// box and a blurred copy of it fills the sides (a square crop cut off
+/// the sides of the teachers' wide pictures).
+class _WholeCourseImage extends StatelessWidget {
+  const _WholeCourseImage({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: CachedNetworkImage(
+            imageUrl: url,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => const ImageSkeleton(),
+            errorWidget: (_, _, _) => const BundleImagePlaceholder(),
+          ),
+        ),
+        ColoredBox(color: Colors.black.withValues(alpha: 0.12)),
+        CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.contain,
+          placeholder: (_, _) => const SizedBox.shrink(),
+          errorWidget: (_, _, _) => const SizedBox.shrink(),
         ),
       ],
     );

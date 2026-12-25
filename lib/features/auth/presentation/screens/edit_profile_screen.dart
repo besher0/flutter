@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/core/utils/telegram_username.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -36,6 +37,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final TextEditingController universityNumber = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController instagram = TextEditingController();
+  final TextEditingController telegram = TextEditingController();
   final TextEditingController university = TextEditingController();
   final TextEditingController college = TextEditingController();
   final TextEditingController department = TextEditingController();
@@ -240,6 +242,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               hint: 'رابط صفحة الانستغرام (اختياري)',
                               controller: instagram,
                             ),
+                            // Students see it on your courses' pages and
+                            // can write to you on Telegram.
+                            CoursatyTextField(
+                              label: 'معرف التلغرام الشخصي (اختياري)',
+                              hint: '@username',
+                              controller: telegram,
+                              keyboardType: TextInputType.url,
+                              validator: TelegramUsername.validate,
+                            ),
                             CoursatyTextField(
                               validator: _validateRequired,
                               label: 'وصف المدرس',
@@ -296,6 +307,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   instagramUrl: instagram.text.trim().isEmpty
                                       ? null
                                       : instagram.text,
+                                  // '' clears it on the server.
+                                  telegramUsername: widget.isForTeacher
+                                      ? TelegramUsername.normalize(
+                                          telegram.text,
+                                        )
+                                      : null,
                                   description: description.text.trim().isEmpty
                                       ? null
                                       : description.text,
@@ -321,6 +338,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() {
       final profile = GetIt.I<AuthBloc>().state.profileModel;
       instagram.text = profile?.teacher?.instagramUrl ?? '';
+      final username = profile?.teacher?.telegramUsername;
+      telegram.text = username == null || username.isEmpty ? '' : '@$username';
       description.text = profile?.teacher?.description ?? '';
     });
   }

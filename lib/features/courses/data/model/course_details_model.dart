@@ -155,7 +155,15 @@ class Details {
   final String? discussionGroupUrl;
 
   /// Course Telegram link. The backend sends it under `details`.
+  /// Null for a subscribers-only group when the viewer lacks the course.
   final String? telegramUrl;
+
+  /// The course has a discussion group, even when its link is withheld
+  /// (subscribers only). Null from an older server.
+  final bool? hasDiscussionGroup;
+
+  /// The teacher opened the group to everyone (not only subscribers).
+  final bool? isDiscussionGroupPublic;
   final String? instagramUrl;
   final int? studentsCount;
   final int? duration;
@@ -183,6 +191,8 @@ class Details {
     this.introVideoUrl,
     this.discussionGroupUrl,
     this.telegramUrl,
+    this.hasDiscussionGroup,
+    this.isDiscussionGroupPublic,
     this.expiresAt,
     this.isExpired,
   });
@@ -193,6 +203,8 @@ class Details {
     String? introVideoUrl,
     String? discussionGroupUrl,
     String? telegramUrl,
+    bool? hasDiscussionGroup,
+    bool? isDiscussionGroupPublic,
     String? instagramUrl,
     int? duration,
     int? studentsCount,
@@ -207,6 +219,9 @@ class Details {
   }) => Details(
     discussionGroupUrl: discussionGroupUrl ?? this.discussionGroupUrl,
     telegramUrl: telegramUrl ?? this.telegramUrl,
+    hasDiscussionGroup: hasDiscussionGroup ?? this.hasDiscussionGroup,
+    isDiscussionGroupPublic:
+        isDiscussionGroupPublic ?? this.isDiscussionGroupPublic,
     teacher: teacher ?? this.teacher,
     introVideoUrl: introVideoUrl ?? this.introVideoUrl,
     description: description ?? this.description,
@@ -242,12 +257,16 @@ class Details {
     introVideoUrl: json["introVideoUrl"],
     discussionGroupUrl: json["discussionGroupUrl"],
     telegramUrl: json["telegramUrl"] as String?,
+    hasDiscussionGroup: json["hasDiscussionGroup"] as bool?,
+    isDiscussionGroupPublic: json["isDiscussionGroupPublic"] as bool?,
   );
 
   Map<String, dynamic> toJson() => {
     "teacher": teacher?.toJson(),
     "discussionGroupUrl": discussionGroupUrl,
     "telegramUrl": telegramUrl,
+    "hasDiscussionGroup": hasDiscussionGroup,
+    "isDiscussionGroupPublic": isDiscussionGroupPublic,
     "description": description,
     "introVideoUrl": introVideoUrl,
     "studentsCount": studentsCount,
@@ -287,18 +306,36 @@ class Teacher {
   final String? name;
   final String? image;
 
-  Teacher({this.id, this.name, this.image});
+  /// The teacher's Telegram username, without «@» (null when not set).
+  final String? telegramUsername;
 
-  Teacher copyWith({String? id, String? name, String? image}) => Teacher(
+  Teacher({this.id, this.name, this.image, this.telegramUsername});
+
+  Teacher copyWith({
+    String? id,
+    String? name,
+    String? image,
+    String? telegramUsername,
+  }) => Teacher(
     id: id ?? this.id,
     name: name ?? this.name,
     image: image ?? this.image,
+    telegramUsername: telegramUsername ?? this.telegramUsername,
   );
 
-  factory Teacher.fromJson(Map<String, dynamic> json) =>
-      Teacher(id: json["id"], name: json["name"], image: json["image"]);
+  factory Teacher.fromJson(Map<String, dynamic> json) => Teacher(
+    id: json["id"],
+    name: json["name"],
+    image: json["image"],
+    telegramUsername: json["telegramUsername"] as String?,
+  );
 
-  Map<String, dynamic> toJson() => {"id": id, "name": name, "image": image};
+  Map<String, dynamic> toJson() => {
+    "id": id,
+    "name": name,
+    "image": image,
+    "telegramUsername": telegramUsername,
+  };
 }
 
 class Lecture {

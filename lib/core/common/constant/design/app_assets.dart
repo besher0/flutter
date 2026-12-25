@@ -8,6 +8,8 @@ abstract final class AppAssets {
 
   // --- Icons (SVG from Figma Iconex/Light)
   static const String whatsapp = '$assetsIcons/whatsapp.svg';
+  /// Filled WhatsApp logo (green circle, white glyph), sharp at any size.
+  static const String whatsappLogo = '$assetsIcons/whatsapp_logo.svg';
   static const String facebook = '$assetsIcons/facebook.svg';
   static const String instagram = '$assetsIcons/instgram.svg';
   static const String customerService = '$assetsIcons/cutomer_service.svg';

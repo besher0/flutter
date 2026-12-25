@@ -12,7 +12,7 @@ import 'package:coursaty_student_and_teacher/services/device_info_service.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import '../../../courses/data/model/resulotion_model.dart'
-    show maxSelectableHeight;
+    show isSelectableHeight;
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -586,10 +586,11 @@ String videoPlaybackRequestHash(String canonicalPayload) {
 
 /// Returns the variant whose height matches [quality], else the first one.
 @visibleForTesting
-/// The variant to play for [quality] ("480p"). Never 1080p or higher while a
-/// lower variant exists (owner's decision, as in the quality list): an
-/// unknown or too-high choice (a «1080p» saved by an older version) gets the
-/// highest allowed variant not above it, else the lowest allowed one.
+/// The variant to play for [quality] ("480p"). Never 1080p or higher, nor
+/// 240p or lower, while an allowed variant exists (owner's decision, as in
+/// the quality list): an unknown or hidden choice (a «1080p» or «240p» saved
+/// by an older version) gets the highest allowed variant not above it, else
+/// the lowest allowed one.
 Uri? selectHlsVariant(String masterText, Uri masterUri, String quality) {
   final lines = const LineSplitter().convert(masterText);
   final targetHeight = int.tryParse(quality.replaceAll(RegExp('[^0-9]'), ''));
@@ -607,7 +608,7 @@ Uri? selectHlsVariant(String masterText, Uri masterUri, String quality) {
   }
   if (variants.isEmpty) return firstVariant;
   final allowed = variants
-      .where((v) => v.height < maxSelectableHeight)
+      .where((v) => isSelectableHeight(v.height))
       .toList();
   final pool = allowed.isNotEmpty ? allowed : variants;
   for (final variant in pool) {

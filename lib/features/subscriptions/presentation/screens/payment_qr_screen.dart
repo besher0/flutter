@@ -321,14 +321,22 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 semanticLabel: isBundle
                                     ? 'رمز QR للدفع الخاص بالباقة'
                                     : 'رمز QR للدفع الخاص بالكورس',
-                                caption: texts.qrCaption(bundle: isBundle),
+                                // Under the download button; a course
+                                // shows it once saved in «اهتماماتي»
+                                // (downloading the image saves it).
+                                belowDownload: _interestSaved || isBundle
+                                    ? CoursatyPrimaryButton(
+                                        label: 'رفع الإيصال الآن',
+                                        onPressed: _openReceipt,
+                                      )
+                                    : null,
                               ),
                               const SizedBox(height: 16),
                               _QrSupportActions(title: texts.helpTitle),
-                              const SizedBox(height: 20),
                               // A bundle: no «اهتماماتي», the receipt
-                              // straight away.
-                              if (!_interestSaved && !isBundle)
+                              // straight away (under the download button).
+                              if (!_interestSaved && !isBundle) ...[
+                                const SizedBox(height: 20),
                                 CoursatySecondaryButton(
                                   label: 'حفظ في اهتماماتي',
                                   isLoading: _savingInterest,
@@ -337,16 +345,6 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                       : () => _saveInterest(
                                           InterestSource.manual,
                                         ),
-                                )
-                              else ...[
-                                CoursatyPrimaryButton(
-                                  label: 'رفع الإيصال الآن',
-                                  onPressed: _openReceipt,
-                                ),
-                                const SizedBox(height: 12),
-                                CoursatySecondaryButton(
-                                  label: 'لاحقًا',
-                                  onPressed: () => Navigator.of(context).pop(),
                                 ),
                               ],
                               if (SubscriptionFeatureFlags
@@ -661,7 +659,7 @@ class PaymentAccountImages extends StatefulWidget {
     required this.onDownload,
     required this.downloadLabel,
     required this.semanticLabel,
-    required this.caption,
+    this.belowDownload,
   });
 
   final List<String> urls;
@@ -674,7 +672,9 @@ class PaymentAccountImages extends StatefulWidget {
   final ValueChanged<int> onDownload;
   final String downloadLabel;
   final String semanticLabel;
-  final String caption;
+
+  /// Shown right under the download button («رفع الإيصال الآن»).
+  final Widget? belowDownload;
 
   @override
   State<PaymentAccountImages> createState() => _PaymentAccountImagesState();
@@ -810,41 +810,10 @@ class _PaymentAccountImagesState extends State<PaymentAccountImages> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        widget.caption,
-                        style: GoogleFonts.cairo(
-                          fontSize: 13,
-                          height: 1.6,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (widget.belowDownload != null) ...[
+                const SizedBox(height: 12),
+                widget.belowDownload!,
+              ],
             ],
           );
         },
@@ -955,9 +924,9 @@ class _QrSupportActions extends StatelessWidget {
                 child: _SupportChannelButton(
                   label: 'واتساب',
                   icon: SvgPicture.asset(
-                    AppAssets.whatsapp,
-                    width: 20,
-                    height: 20,
+                    AppAssets.whatsappLogo,
+                    width: 26,
+                    height: 26,
                   ),
                   color: const Color(0xFF25D366),
                   url: support?.whatsappUrl,
@@ -967,11 +936,11 @@ class _QrSupportActions extends StatelessWidget {
               Expanded(
                 child: _SupportChannelButton(
                   label: 'تلغرام',
-                  icon: Image.asset(
-                    AppAssets.telegramIcon,
-                    width: 20,
-                    height: 20,
-                    fit: BoxFit.contain,
+                  // Vector logo: the 18 px PNG was blurry when scaled.
+                  icon: SvgPicture.asset(
+                    AppAssets.telegramLogo,
+                    width: 26,
+                    height: 26,
                   ),
                   color: const Color(0xFF179CFF),
                   // A chat with the technical-support number; Coursaty's
