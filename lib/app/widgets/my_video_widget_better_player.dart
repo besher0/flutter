@@ -51,6 +51,7 @@ import 'smooth_seek_controller.dart';
 import 'player_controls/coursaty_material_controls.dart';
 import 'video_zoom.dart';
 import 'skeleton/skeleton.dart';
+import 'package:coursaty_student_and_teacher/app/widgets/double_tap_seek.dart';
 
 class MyVideoWidgetBetterPlayer extends StatefulWidget {
   const MyVideoWidgetBetterPlayer({
@@ -554,6 +555,9 @@ class _MyVideoWidgetBetterPlayerState extends State<MyVideoWidgetBetterPlayer> {
   BetterPlayerControlsConfiguration get _controlsConfiguration =>
       BetterPlayerControlsConfiguration(
         progressBarPlayedColor: Theme.of(context).colorScheme.primary,
+        // No ±10 s buttons: a double tap on the right / left half of the
+        // video seeks instead ([DoubleTapSeekLayer] in [_zoomable]).
+        enableSkips: false,
         playerTheme: VideoZoomController.isSupported
             ? BetterPlayerTheme.custom
             : null,
@@ -578,7 +582,10 @@ class _MyVideoWidgetBetterPlayerState extends State<MyVideoWidgetBetterPlayer> {
               VideoZoomTransform(controller: _zoomController, child: player),
               BetterPlayerControllerProvider(
                 controller: betterPlayerController,
-                child: _platformControls(),
+                child: DoubleTapSeekLayer.forPlayer(
+                  controller: betterPlayerController,
+                  child: _platformControls(),
+                ),
               ),
             ],
           ),
