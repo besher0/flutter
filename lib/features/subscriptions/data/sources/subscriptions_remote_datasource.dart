@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../models/course_interest_model.dart';
+import '../models/payment_page_texts.dart';
 
 @injectable
 class SubscriptionsRemoteDatasource {
@@ -40,6 +41,23 @@ class SubscriptionsRemoteDatasource {
         endpoint: EndPoints.getCourseDetails(id: courseId),
         response: ResponseValue(
           fromJson: (data) => CoursePaymentInfo.fromJson(data),
+        ),
+      ),
+    )();
+  }
+
+  /// The admin's example receipts (0 to 2 links), shown on the receipt
+  /// upload page. An older server has no such list: none.
+  Future<List<String>> getReceiptExamples() {
+    return GetClient<List<String>>(
+      serverName: ServerName.master,
+      requestPrams: RequestConfig(
+        endpoint: EndPoints.paymentPage,
+        response: ResponseValue(
+          fromJson: (data) => paymentQrUrlsFrom(
+            data is Map<String, dynamic> ? data['receiptExampleUrls'] : null,
+            null,
+          ),
         ),
       ),
     )();

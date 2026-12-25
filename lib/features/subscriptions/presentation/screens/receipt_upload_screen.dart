@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
+import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/widgets/receipt_examples.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,6 +16,7 @@ class ReceiptUploadScreen extends StatefulWidget {
     super.key,
     required this.courseId,
     required this.courseName,
+    this.examplesLoader,
   }) : bundleId = null;
 
   /// A bundle's receipt (`financials/bundle-requests/with-receipt`). Pops
@@ -23,6 +25,7 @@ class ReceiptUploadScreen extends StatefulWidget {
     super.key,
     required String this.bundleId,
     required String bundleName,
+    this.examplesLoader,
   }) : courseId = '',
        courseName = bundleName;
 
@@ -31,6 +34,9 @@ class ReceiptUploadScreen extends StatefulWidget {
   /// The course's name, or the bundle's.
   final String courseName;
   final String? bundleId;
+
+  /// The example receipts' source (tests); the app asks the server.
+  final ReceiptExamplesLoader? examplesLoader;
 
   @override
   State<ReceiptUploadScreen> createState() => _ReceiptUploadScreenState();
@@ -173,7 +179,10 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      // The admin's example receipts (none: nothing shown).
+                      ReceiptExamplesSection(loader: widget.examplesLoader),
+                      const SizedBox(height: 16),
                       if (_receipt == null)
                         _PickReceiptCard(
                           onPressed: isUploading ? null : _chooseReceipt,

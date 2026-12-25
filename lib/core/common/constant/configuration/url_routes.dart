@@ -55,6 +55,10 @@ abstract class EndPoints {
   /// Public app settings, e.g. whether the iPhone app shows paid content.
   static final appConfig = 'system-settings/app-config'.noScope;
 
+  /// Public: the payment page's images, texts and video, and the example
+  /// receipts of the receipt upload page (`receiptExampleUrls`).
+  static final paymentPage = 'system-settings/payment-page'.noScope;
+
   /// Public: the admin's release policy for this build (no sign-in needed).
   static String appUpdateCheck({required String platform}) =>
       'app-updates/$platform/check'.noScope;
@@ -203,7 +207,8 @@ abstract class EndPoints {
 
   static String get registerVideoDeviceKey => 'devices/video-key'.noScope;
 
-  static String get replaceVideoDeviceKey => 'devices/video-key/replace'.noScope;
+  static String get replaceVideoDeviceKey =>
+      'devices/video-key/replace'.noScope;
 
   static String createGuestPlaybackSession({required String videoId}) {
     return 'videos/$videoId/guest-playback-session'.noScope;
