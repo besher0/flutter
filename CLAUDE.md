@@ -334,8 +334,10 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   works): two scroll in a `PageView` at full size with dots under them (`PaymentAccountImages`),
   and the download button saves the one shown. Admin: `PATCH system-settings/payment-page`
   (texts, video), `PATCH|DELETE system-settings/payment-qr/:slot` (1 or 2; the server refuses
-  deleting the last account image left). A screenshot on a course's payment page (phones) saves
-  the course to «اهتماماتي» (`QR_SCREENSHOT`); the page also lifts the screenshot block while open.
+  deleting the last account image left). The page lifts the screenshot block while open; a
+  screenshot itself does nothing (it used to save the course to «اهتماماتي» with a snackbar —
+  removed 2026-12-25 at the user's request; `InterestSource.qrScreenshot` stays only to read old
+  saves). «اهتماماتي» is saved by its button or by downloading the account image.
 - Receipt upload page (`receipt_upload_screen.dart`): up to two example receipts the admin sets
   (`receiptExampleUrls` from `GET system-settings/payment-page`, both optional), loaded by the page
   itself (`ReceiptExamplesSection`, `widgets/receipt_examples.dart`): nothing when none or on an

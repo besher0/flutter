@@ -21,8 +21,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:no_screenshot/no_screenshot.dart';
-import 'package:no_screenshot/screenshot_snapshot.dart';
 
 import '../../../../core/platform/app_layout.dart';
 import '../../../../core/routes/router.dart';
@@ -31,7 +29,9 @@ import '../widgets/payment_skeleton.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 import 'package:coursaty_student_and_teacher/services/haptics/app_haptics.dart';
 
-enum _InterestSaveOrigin { screenshot, manual, qrDownload }
+/// How «اهتماماتي» was saved: the button, or downloading the account image.
+/// (A screenshot no longer saves anything; the page only allows it.)
+enum _InterestSaveOrigin { manual, qrDownload }
 
 class PaymentQrScreen extends StatefulWidget {
   const PaymentQrScreen({super.key, required this.courseId, this.qrImageSaver})
@@ -55,9 +55,7 @@ class PaymentQrScreen extends StatefulWidget {
 }
 
 class _PaymentQrScreenState extends State<PaymentQrScreen> {
-  final NoScreenshot _noScreenshot = NoScreenshot.instance;
   late final ScreenCaptureLease _captureLease;
-  StreamSubscription<ScreenshotSnapshot>? _screenshotSubscription;
   bool _savingInterest = false;
   bool _interestSaved = false;
   bool _downloadingQr = false;
@@ -87,28 +85,11 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     super.initState();
     _captureLease = ScreenCapturePolicy.instance.temporarilyAllowCapture();
     context.read<AppBloc>().add(GetCustomerServiceEvent());
-    // A bundle has no «اهتماماتي» (a screenshot saves nothing).
+    // A bundle's payment comes from its page (and it has no «اهتماماتي»).
     if (_bundle != null) return;
     context.read<SubscriptionBloc>().add(
       LoadCoursePaymentInfo(widget.courseId),
     );
-    _listenForScreenshots();
-  }
-
-  Future<void> _listenForScreenshots() async {
-    _screenshotSubscription = _noScreenshot.screenshotStream.listen((snapshot) {
-      if (snapshot.wasScreenshotTaken) {
-        _saveInterest(
-          InterestSource.qrScreenshot,
-          origin: _InterestSaveOrigin.screenshot,
-        );
-      }
-    });
-    try {
-      await _noScreenshot.startScreenshotListening();
-    } catch (_) {
-      // The manual save action remains available on unsupported devices.
-    }
   }
 
   void _saveInterest(
@@ -207,8 +188,6 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
   @override
   void dispose() {
-    _screenshotSubscription?.cancel();
-    _noScreenshot.stopScreenshotListening();
     _captureLease.release();
     super.dispose();
   }
