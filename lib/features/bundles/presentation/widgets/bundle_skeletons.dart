@@ -44,16 +44,6 @@ class BundleCardSkeleton extends StatelessWidget {
                   lines: 2,
                   lastLineWidthFactor: 0.55,
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: const [
-                    SkeletonAvatar(size: 28),
-                    SizedBox(width: 6),
-                    SkeletonChip(width: 78),
-                    SizedBox(width: 6),
-                    SkeletonChip(width: 64),
-                  ],
-                ),
                 const SizedBox(height: 19),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -284,44 +274,6 @@ class BundleDetailsSkeleton extends StatelessWidget {
                 ],
               )
             : main,
-      ),
-    );
-  }
-}
-
-/// One «باقاتي» tile (subscriptions page).
-class MyBundleTileSkeleton extends StatelessWidget {
-  const MyBundleTileSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppShimmer(
-      child: SkeletonCard(
-        height: 92,
-        radius: 14,
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            SkeletonBox(
-              width: 72,
-              height: 72,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SkeletonText(fontSize: 15, width: 150),
-                  SizedBox(height: 6),
-                  SkeletonText(fontSize: 11, width: 120),
-                ],
-              ),
-            ),
-            const SkeletonAvatar(size: 30),
-          ],
-        ),
       ),
     );
   }

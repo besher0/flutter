@@ -2,18 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../app/widgets/chip_widget.dart';
 import '../../../../app/widgets/interaction/app_pressable.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
-import '../../../../core/common/constant/design/app_assets.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/bundle_models.dart';
 import 'bundle_format.dart';
 
 /// A bundle in a list (home row, bundles page): the cover with the discount
-/// and the number of courses on it, the name, a short description, the
-/// teachers and the years / semesters, then the price (the price before the
-/// discount struck through) and until when it is offered.
+/// and the number of courses on it, the name, a short description, then the
+/// price (the price before the discount struck through) and until when it is
+/// offered. No teacher, year or semester chips.
 ///
 /// [height] must be bounded: the cover takes what the text leaves.
 class BundleCard extends StatelessWidget {
@@ -94,11 +92,6 @@ class BundleCard extends StatelessWidget {
                         height: 1.5,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: SkeletonChip.height,
-                    child: BundleMetaRow(bundle: bundle),
                   ),
                   const SizedBox(height: 10),
                   Divider(
@@ -487,170 +480,6 @@ class BundleExpiryHint extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The teachers' photos (up to three, overlapping) then the years and
-/// semesters as chips; the teachers' names when there are no chips.
-class BundleMetaRow extends StatelessWidget {
-  const BundleMetaRow({super.key, required this.bundle});
-
-  final BundleCardModel bundle;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final chips = <Widget>[
-      for (final year in bundle.years)
-        if (year.name.isNotEmpty)
-          ChipWidget(
-            text: year.name,
-            iconPath: AppAssets.iconLayers,
-            iconColor: AppColors.secondary,
-          ),
-      for (final season in bundle.seasons)
-        if (season.name.isNotEmpty)
-          ChipWidget(
-            text: season.name,
-            iconPath: AppAssets.iconDocument,
-            iconColor: scheme.primary,
-          ),
-    ];
-    final teachers = bundle.teachers;
-    return Row(
-      children: [
-        if (teachers.isNotEmpty) ...[
-          TeacherAvatarsStack(teachers: teachers),
-          const SizedBox(width: 8),
-        ],
-        Expanded(
-          child: chips.isEmpty
-              ? Text(
-                  teachers.map((t) => t.name).join('، '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface.withValues(alpha: 0.75),
-                  ),
-                )
-              // Clipped at the card's edge like the course cards' chips.
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(spacing: 6, children: chips),
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Up to three round photos overlapping, then «+N».
-class TeacherAvatarsStack extends StatelessWidget {
-  const TeacherAvatarsStack({
-    super.key,
-    required this.teachers,
-    this.size = 28,
-  });
-
-  final List<BundlePerson> teachers;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final shown = teachers.take(3).toList();
-    final extra = teachers.length - shown.length;
-    final count = shown.length + (extra > 0 ? 1 : 0);
-    final step = size * 0.68;
-    return Tooltip(
-      message: teachers.map((t) => t.name).join('، '),
-      child: SizedBox(
-        width: size + step * (count - 1),
-        height: size,
-        child: Stack(
-          children: [
-            for (var i = 0; i < shown.length; i++)
-              PositionedDirectional(
-                start: step * i,
-                child: _Avatar(person: shown[i], size: size),
-              ),
-            if (extra > 0)
-              PositionedDirectional(
-                start: step * shown.length,
-                child: Container(
-                  width: size,
-                  height: size,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: scheme.primary,
-                    border: Border.all(color: scheme.surface, width: 2),
-                  ),
-                  child: Text(
-                    '+$extra',
-                    style: GoogleFonts.cairo(
-                      fontSize: size * 0.36,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.person, required this.size});
-
-  final BundlePerson person;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initial = person.name.trim().isEmpty
-        ? '؟'
-        : person.name.trim().characters.first;
-    final fallback = Container(
-      color: scheme.primary.withValues(alpha: 0.15),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: GoogleFonts.cairo(
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w800,
-          color: scheme.primary,
-          height: 1,
-        ),
-      ),
-    );
-    final url = person.image?.trim();
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: scheme.surface, width: 2),
-      ),
-      child: ClipOval(
-        child: url == null || url.isEmpty
-            ? fallback
-            : CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                placeholder: (_, _) =>
-                    const ImageSkeleton(shape: BoxShape.circle),
-                errorWidget: (_, _, _) => fallback,
-              ),
-      ),
     );
   }
 }

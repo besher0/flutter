@@ -212,7 +212,7 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
               content: Text(
                 origin == _InterestSaveOrigin.qrDownload
                     ? 'تم تنزيل صورة QR وحفظ الكورس في اهتماماتي.'
-                    : 'تم حفظ الكورس في اهتماماتي. يمكنك رفع الإيصال الآن أو لاحقًا.',
+                    : 'تم حفظ الكورس في اهتماماتي.',
               ),
             ),
           );
@@ -235,8 +235,16 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
         final loading = !isBundle && state.paymentInfoStatus.isLoading;
         final failed = !isBundle && state.paymentInfoStatus.isFailed;
         final texts = info?.texts ?? const PaymentPageTexts();
+        // The receipt button stays on screen, under the scrolling content.
+        // A course needs no «اهتماماتي» first: sending a receipt saves it
+        // there on the server.
+        final canSendReceipt =
+            !loading && !failed && info != null && info.canStartReceiptFlow;
         return Scaffold(
           appBar: AppBar(title: Text(texts.title)),
+          bottomNavigationBar: canSendReceipt
+              ? _ReceiptBar(onPressed: _openReceipt)
+              : null,
           body: SafeArea(
             child: loading
                 ? const PaymentPageSkeleton()
@@ -321,15 +329,6 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
                                 semanticLabel: isBundle
                                     ? 'رمز QR للدفع الخاص بالباقة'
                                     : 'رمز QR للدفع الخاص بالكورس',
-                                // Under the download button; a course
-                                // shows it once saved in «اهتماماتي»
-                                // (downloading the image saves it).
-                                belowDownload: _interestSaved || isBundle
-                                    ? CoursatyPrimaryButton(
-                                        label: 'رفع الإيصال الآن',
-                                        onPressed: _openReceipt,
-                                      )
-                                    : null,
                               ),
                               const SizedBox(height: 16),
                               _QrSupportActions(title: texts.helpTitle),
@@ -361,6 +360,52 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// «رفع الإيصال الآن», fixed at the bottom of the payment page so it never
+/// needs a scroll.
+class _ReceiptBar extends StatelessWidget {
+  const _ReceiptBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(
+          top: BorderSide(color: scheme.outline.withValues(alpha: 0.18)),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: kPaymentPageMaxWidth,
+              ),
+              child: CoursatyPrimaryButton(
+                label: 'رفع الإيصال الآن',
+                onPressed: onPressed,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -659,7 +704,6 @@ class PaymentAccountImages extends StatefulWidget {
     required this.onDownload,
     required this.downloadLabel,
     required this.semanticLabel,
-    this.belowDownload,
   });
 
   final List<String> urls;
@@ -672,9 +716,6 @@ class PaymentAccountImages extends StatefulWidget {
   final ValueChanged<int> onDownload;
   final String downloadLabel;
   final String semanticLabel;
-
-  /// Shown right under the download button («رفع الإيصال الآن»).
-  final Widget? belowDownload;
 
   @override
   State<PaymentAccountImages> createState() => _PaymentAccountImagesState();
@@ -810,10 +851,6 @@ class _PaymentAccountImagesState extends State<PaymentAccountImages> {
                   ),
                 ),
               ),
-              if (widget.belowDownload != null) ...[
-                const SizedBox(height: 12),
-                widget.belowDownload!,
-              ],
             ],
           );
         },

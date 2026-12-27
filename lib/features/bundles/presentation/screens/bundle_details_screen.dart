@@ -203,8 +203,6 @@ class _DetailsBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        _QuickFacts(details: details),
         if (!wide && purchase) ...[
           const SizedBox(height: 18),
           status,
@@ -334,93 +332,6 @@ class _Heading extends StatelessWidget {
 }
 
 /// Courses, teachers and lessons at a glance.
-class _QuickFacts extends StatelessWidget {
-  const _QuickFacts({required this.details});
-
-  final BundleDetailsModel details;
-
-  @override
-  Widget build(BuildContext context) {
-    final courses = details.courses;
-    final teachers = {
-      for (final course in courses)
-        if (course.teacher != null) course.teacher!.id,
-    }.length;
-    final lessons = courses.fold<int>(0, (sum, c) => sum + c.lecturesCount);
-    return Row(
-      children: [
-        Expanded(
-          child: _Fact(
-            icon: Icons.layers_rounded,
-            value: '${courses.length}',
-            label: 'كورس',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _Fact(
-            icon: Icons.groups_rounded,
-            value: '$teachers',
-            label: teachers >= 3 && teachers <= 10 ? 'أساتذة' : 'أستاذ',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _Fact(
-            icon: Icons.play_lesson_rounded,
-            value: '$lessons',
-            label: lessons >= 3 && lessons <= 10 ? 'دروس' : 'درس',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.value, required this.label});
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 20, color: scheme.primary),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: GoogleFonts.cairo(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: scheme.onSurface,
-              height: 1.3,
-            ),
-          ),
-          Text(
-            label,
-            style: GoogleFonts.cairo(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurface.withValues(alpha: 0.6),
-              height: 1.3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.title, this.trailing});
 
@@ -948,6 +859,10 @@ class _BuyAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (details.pendingRequest != null) return const BundlePendingNotice();
+    // Nothing to buy: no button, only the notice.
+    if (details.ownsAllCourses) {
+      return BundleAllOwnedNotice(text: details.blockReason);
+    }
     final scheme = Theme.of(context).colorScheme;
     final can = details.canPurchase;
     return Column(
@@ -1017,6 +932,73 @@ class BundlePendingNotice extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: scheme.onSurface.withValues(alpha: 0.8),
               height: 1.55,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where the buy button was, when the student has every course of the
+/// bundle already: a green check and the notice, centred.
+class BundleAllOwnedNotice extends StatelessWidget {
+  const BundleAllOwnedNotice({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.success,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.success.withValues(alpha: 0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 24,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: scheme.onSurface,
+              height: 1.45,
+            ),
+          ),
+          Text(
+            'تجد كورساتها في «اشتراكاتي»',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface.withValues(alpha: 0.65),
+              height: 1.5,
             ),
           ),
         ],

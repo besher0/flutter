@@ -565,6 +565,9 @@ class BundleDetailsModel {
       myStatus?.lastRejectedRequest;
 
   /// The reason the buy button is off, in Arabic.
+  /// The student has every course of the bundle already: nothing to buy.
+  bool get ownsAllCourses => purchaseBlock == 'ALL_BUNDLE_COURSES_OWNED';
+
   String get blockReason {
     final message = purchaseBlockMessage?.trim();
     if (message != null && message.isNotEmpty) return message;

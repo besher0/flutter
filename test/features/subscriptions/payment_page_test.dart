@@ -127,7 +127,6 @@ void main() {
       WidgetTester tester,
       List<String> urls, {
       double width = 400,
-      Widget? belowDownload,
     }) async {
       final downloads = <int>[];
       tester.view.physicalSize = Size(width, 900);
@@ -147,7 +146,6 @@ void main() {
                   onDownload: downloads.add,
                   downloadLabel: 'تنزيل صورة QR',
                   semanticLabel: 'رمز QR',
-                  belowDownload: belowDownload,
                 ),
               ),
             ),
@@ -166,20 +164,6 @@ void main() {
           )
           .first,
     );
-
-    testWidgets('the receipt button sits right under the download button', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        [_qr1],
-        belowDownload: const Text('رفع الإيصال الآن'),
-      );
-      final download = tester.getRect(find.text('تنزيل صورة QR'));
-      final receipt = tester.getRect(find.text('رفع الإيصال الآن'));
-      expect(receipt.top, greaterThan(download.bottom));
-      expect(receipt.top - download.bottom, lessThan(40));
-    });
 
     testWidgets('one image: no dots, full size', (tester) async {
       await pump(tester, [_qr1]);

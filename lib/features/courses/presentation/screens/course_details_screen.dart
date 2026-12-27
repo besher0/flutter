@@ -4,7 +4,7 @@ import 'package:coursaty_student_and_teacher/features/courses/presentation/widge
 import 'package:coursaty_student_and_teacher/core/platform/lesson_content_policy.dart';
 import 'package:coursaty_student_and_teacher/features/study_progress/presentation/widgets/studied_toggle.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_link_tile.dart';
-import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/teacher_telegram_card.dart';
+import 'package:coursaty_student_and_teacher/features/courses/presentation/widgets/course_telegram_buttons.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/social_links.dart';
 import 'package:coursaty_student_and_teacher/core/common/constant/configuration/paid_content_policy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -430,6 +430,31 @@ class _DetailsTab extends StatelessWidget {
     return value == null || value.isEmpty ? null : value;
   }
 
+  /// «غروب المناقشة», or null when there is none (or, on an iPhone that
+  /// hides paid content, when it would only lead to a purchase).
+  Widget? _groupButton(BuildContext context, HomeState state) {
+    if (!_hasGroup) return null;
+    // The teacher chooses: open to everyone, or subscribers only (then the
+    // server sends the link only to them).
+    final public = details.isDiscussionGroupPublic == true;
+    final subscribed =
+        state.activeCourses.any((item) => item.id == course.id) ||
+        (course.isFree ?? false);
+    final canOpen = (public || subscribed) && _telegramUrl != null;
+    if (!canOpen && PaidContentPolicy.hidePaid) return null;
+    return DiscussionGroupButton(
+      isPublic: public,
+      locked: !canOpen,
+      onTap: () {
+        if (!canOpen) {
+          showPaidContentDialog(context, courseId: course.id!);
+          return;
+        }
+        HelperFunctions.urlLauncher(_telegramUrl!);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -481,13 +506,6 @@ class _DetailsTab extends StatelessWidget {
             ),
           ],
         ),
-        if (_teacherTelegram != null) ...[
-          const SizedBox(height: 14),
-          TeacherTelegramCard(
-            username: _teacherTelegram!,
-            teacherName: details.teacher?.name,
-          ),
-        ],
         const SizedBox(height: 12),
         Divider(color: AppColors.secondary.withValues(alpha: 0.2)),
         const SizedBox(height: 12),
@@ -546,6 +564,27 @@ class _DetailsTab extends StatelessWidget {
             if (course.isFree ?? false) const FreeCourseChip(),
           ],
         ),
+        // Under the chips: the teacher's chat and the course's group, on
+        // one line (either may be missing).
+        if (_teacherTelegram != null || _hasGroup)
+          BlocBuilder<HomeBloc, HomeState>(
+            buildWhen: (p, c) => p.activeCourses != c.activeCourses,
+            builder: (context, state) {
+              final group = _groupButton(context, state);
+              if (_teacherTelegram == null && group == null) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: CourseTelegramButtons(
+                  teacher: _teacherTelegram == null
+                      ? null
+                      : TeacherTelegramButton(username: _teacherTelegram!),
+                  group: group,
+                ),
+              );
+            },
+          ),
         const SizedBox(height: 12),
         Divider(color: AppColors.secondary.withValues(alpha: 0.2)),
         const SizedBox(height: 12),
@@ -596,38 +635,6 @@ class _DetailsTab extends StatelessWidget {
               title: "صفحة الإنستجرام",
             ),
             15.verticalSpace,
-            if (_hasGroup) ...{
-              BlocBuilder<HomeBloc, HomeState>(
-                builder: (context, state) {
-                  // The teacher chooses: open to everyone, or subscribers
-                  // only (then the server sends the link only to them).
-                  final public = details.isDiscussionGroupPublic == true;
-                  final subscribed =
-                      state.activeCourses.any((item) => item.id == course.id) ||
-                      (course.isFree ?? false);
-                  final canOpen =
-                      (public || subscribed) && _telegramUrl != null;
-                  // A subscribers-only group would only lead to a purchase.
-                  if (!canOpen && PaidContentPolicy.hidePaid) {
-                    return const SizedBox.shrink();
-                  }
-                  return CourseLinkTile(
-                    assetUrl: AppAssets.telegramLogo,
-                    isSvg: true,
-                    onTap: () {
-                      if (!canOpen) {
-                        showPaidContentDialog(context, courseId: course.id!);
-                        return;
-                      }
-                      HelperFunctions.urlLauncher(_telegramUrl!);
-                    },
-                    title: "غروب المناقشة مع الأستاذ",
-                    subtitle: public ? 'متاح للجميع' : 'للمشتركين فقط',
-                  );
-                },
-              ),
-              15.verticalSpace,
-            },
             if (details.introVideoUrl != null)
               MediaItem(
                 assetUrl: AppAssets.youTube,

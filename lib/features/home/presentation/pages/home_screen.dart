@@ -100,9 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
       BlocProvider.of<HomeBloc>(context).add(GetAdvertisementsEvent());
       BlocProvider.of<HomeBloc>(context).add(GetHomeContentEvent());
       if (!PaidContentPolicy.hidePaid) {
-        BlocProvider.of<BundlesBloc>(context)
-          ..add(LoadHomeBundles())
-          ..add(LoadMyBundles());
+        BlocProvider.of<BundlesBloc>(context).add(LoadHomeBundles());
       }
       BlocProvider.of<AppBloc>(context).add(GetCustomerServiceEvent());
       BlocProvider.of<CoursesBloc>(context).add(GetCoursesCategoriesEvent());

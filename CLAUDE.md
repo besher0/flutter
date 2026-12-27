@@ -264,8 +264,10 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   course (`hasDiscussionGroup` tells the app a group exists, the tile then offers to subscribe;
   hidden on the iPhone with paid content). A teacher who sets a Telegram username in their
   profile (`telegramUsername`, without «@», rules in `core/utils/telegram_username.dart` = the
-  backend's) gets a «تواصل مع أ. …» card under their name on the online course page
-  (`TeacherTelegramCard`), for everyone.
+  backend's) gets a «راسل الأستاذ» button on the online course page, for everyone. That button
+  and the group's («غروب المناقشة») sit on one line under the chips (`CourseTelegramButtons` in
+  `courses/presentation/widgets/course_telegram_buttons.dart`: teacher in Telegram's blue, group
+  in Coursaty's teal; one alone takes the whole line).
 - **Windows desktop** (branch `feat/windows-desktop`, teachers and students; plan and status in
   `WINDOWS_STUDENT_PLAN.md`): one codebase. Ask
   `AppPlatform` (`core/platform/app_platform.dart`) before using a phone-only plugin — no Windows
@@ -342,8 +344,9 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   old built-in texts, the same as the backend's `DEFAULT_PAYMENT_PAGE_TEXTS`). Up to two account
   images (`paymentQrUrls`, either may be unset; an older server's single `paymentQrUrl` still
   works): two scroll in a `PageView` at full size with dots under them (`PaymentAccountImages`),
-  and the download button saves the one shown. «رفع الإيصال الآن» sits right under the
-  download button (`belowDownload`; a course shows it once saved in «اهتماماتي»); no «لاحقًا»
+  and the download button saves the one shown. «رفع الإيصال الآن» is fixed at the bottom of
+  the page (`_ReceiptBar`, 2026-12-27), for courses too without «اهتماماتي» first (sending a
+  receipt saves the course there on the server); no «لاحقًا»
   button and no QR caption box any more (2026-12-25; the admin's `qrCaption` text is unused). Admin: `PATCH system-settings/payment-page`
   (texts, video), `PATCH|DELETE system-settings/payment-qr/:slot` (1 or 2; the server refuses
   deleting the last account image left). The page lifts the screenshot block while open; a
@@ -366,7 +369,12 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   change the `AppId` in the .iss (updates would install a second copy).
 - **Bundles (الباقات)**, `features/bundles/`: a tab between courses and subscriptions (phone
   `StudentTab.bundles`, desktop `StudentSection.bundles`), a home row (first 5 + «المزيد»), details
-  `/bundle_details/:id`, «باقاتي» in the subscriptions tabs. Hidden with `PaidContentPolicy.hidePaid`.
+  `/bundle_details/:id`. No «باقاتي» block in «اشتراكاتي» (removed 2026-12-27): a bundle's
+  courses are normal course subscriptions and are listed there like any course, once each
+  (`uniqueCourses`). The bundle's `expiresAt` is only the offer's end (listing, new purchases);
+  each course subscription ends at the course's own date. Cards show no teacher/year/semester
+  chips; the details page has no count cards, and a student who owns every course sees
+  `BundleAllOwnedNotice` instead of the buy button. Hidden with `PaidContentPolicy.hidePaid`.
   Backend: `GET bundles` (year/season filters), `GET bundles/:id` (personal price, owned courses),
   `GET bundles/me/subscriptions`, receipts `POST financials/bundle-requests/with-receipt`; a bundle
   code goes through the normal code endpoint and answers with `bundleId`. A bundle grants normal course
