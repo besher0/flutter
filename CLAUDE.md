@@ -383,6 +383,14 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   `contentVersion`. `MyDownloadsBloc` (`RefreshReplacedVideos`: at start, on the downloads page, and
   when a lesson loads online) compares downloads with `POST videos/content-versions`, deletes outdated
   ones and downloads them again at the saved quality; downloads of deleted videos are removed.
+- Forgotten password (2026-12-27): «نسيت كلمة المرور؟» on the sign-in screen opens
+  `ForgotPasswordScreen` (`auth/presentation/screens/forgot_password_screen.dart`, data in
+  `auth/data/sources/password_reset_remote.dart`, no bloc/DI). Free, through the backend's Telegram
+  bot: open the bot (`GET auth/password-reset/telegram` gives its link; the page says it is
+  unavailable when the bot is off), share the number, type the 6-digit code (`verify` → reset
+  token), then the new password (`complete`; the server ends every older session). Pops with the
+  phone, which the sign-in screen fills in. Server side and bot setup: the backend's
+  `TELEGRAM_PASSWORD_RESET.md`.
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

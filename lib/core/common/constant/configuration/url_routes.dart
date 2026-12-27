@@ -35,6 +35,10 @@ abstract class EndPoints {
 
   static final signUpEP = 'register-complete'.authScope;
   static final loginEp = 'login'.authScope;
+  /// Forgotten password through Coursaty's Telegram bot.
+  static final passwordResetTelegramEP = 'password-reset/telegram'.authScope;
+  static final passwordResetVerifyEP = 'password-reset/verify'.authScope;
+  static final passwordResetCompleteEP = 'password-reset/complete'.authScope;
   static final createStudentEp = ''.studentsScope;
   static final updateStudentEp = 'me/student'.usersScope;
   static final createTeacherEp = ''.teachersScope;

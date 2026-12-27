@@ -18,6 +18,7 @@ import '../../../../core/utils/responsive_padding.dart';
 import '../bloc/auth_bloc.dart';
 import '../widgets/desktop_auth_layout.dart';
 import 'create_guest_screen.dart';
+import 'forgot_password_screen.dart';
 import 'package:coursaty_student_and_teacher/core/utils/ascii_digits_formatter.dart';
 import '../../../../app/widgets/loading_indicator/inline_loader.dart';
 
@@ -102,6 +103,16 @@ class _LoginScreenState extends State<LoginScreen> {
     context.go("${GRouter.config.applicationRoutes.signup}/true");
   }
 
+  /// Telegram bot reset; comes back with the phone number on success.
+  Future<void> _openForgotPassword() async {
+    final phone = await context.pushPage<String>(
+      ForgotPasswordScreen(initialPhone: _phoneController.text.trim()),
+    );
+    if (!mounted || phone == null || phone.isEmpty) return;
+    _phoneController.text = phone;
+    _passwordController.clear();
+  }
+
   void _navigateToSplashToCheckUserAccountActivity() {
     context.go(GRouter.config.applicationRoutes.splash);
   }
@@ -152,56 +163,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     textInputAction: TextInputAction.done,
                     validator: _validatePassword,
                   ),
-                  // const SizedBox(height: 16),
-                  // Row(
-                  //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  //   children: [
-                  //     GestureDetector(
-                  //       onTap: () {},
-                  //       child: Text(
-                  //         'نسيت كلمة المرور؟',
-                  //         style: GoogleFonts.cairo(
-                  //           fontSize: 14,
-                  //           fontWeight: FontWeight.w500,
-                  //           color: Theme.of(context).colorScheme.primary,
-                  //           decoration: TextDecoration.underline,
-                  //           decorationColor: Theme.of(context).colorScheme.primary,
-                  //         ),
-                  //       ),
-                  //     ),
-                  //     Row(
-                  //       mainAxisSize: MainAxisSize.min,
-                  //       children: [
-                  //         Text(
-                  //           'تذكر معلومات دخولي',
-                  //           style: GoogleFonts.cairo(
-                  //             fontSize: 14,
-                  //             fontWeight: FontWeight.w400,
-                  //             color: AppColors.textBody,
-                  //           ),
-                  //         ),
-                  //         const SizedBox(width: 4),
-                  //         GestureDetector(
-                  //           onTap: () =>
-                  //               setState(() => _rememberMe = !_rememberMe),
-                  //           child: Container(
-                  //             width: 10,
-                  //             height: 10,
-                  //             decoration: BoxDecoration(
-                  //               shape: BoxShape.rectangle,
-                  //               borderRadius: BorderRadius.circular(2),
-                  //               border: Border.all(color: Theme.of(context).colorScheme.primary),
-                  //               color: _rememberMe
-                  //                   ? Theme.of(context).colorScheme.primary
-                  //                   : Colors.transparent,
-                  //             ),
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ],
-                  // ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: _openForgotPassword,
+                      child: Text(
+                        'نسيت كلمة المرور؟',
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
                   BlocConsumer<AuthBloc, AuthState>(
                     listenWhen: (p, c) => p.authStatus != c.authStatus,
                     buildWhen: (p, c) => p.authStatus != c.authStatus,
