@@ -64,7 +64,7 @@ void main() {
 
   // The lesson grid gives each card a fixed height (width / 3 on a phone).
   for (final size in const [Size(320, 640), Size(430, 932)]) {
-    testWidgets('a lesson card with two-line name and chips fits its cell '
+    testWidgets('a lesson card with a long name and chips fits its cell '
         'at ${size.width.toInt()}w', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -102,10 +102,21 @@ void main() {
       expect(find.text('12 فيديو'), findsOneWidget);
       expect(find.text('14 ساعة و 4 د'), findsOneWidget);
 
-      // The chips sit at the bottom of the card, with some space under them.
+      // The name keeps to one line (cut with «…»), and the name and chips
+      // sit in the middle of the card with room above and below.
+      final name = tester.widget<Text>(
+        find.text('درس طويل الاسم جداً ليأخذ سطرين كاملين في البطاقة'),
+      );
+      expect(name.maxLines, 1);
+      expect(name.overflow, TextOverflow.ellipsis);
       final card = tester.getRect(find.byType(LectureItem));
+      final title = tester.getRect(find.text(name.data!));
       final chips = tester.getRect(find.byType(StudyStatsChips));
-      expect(card.bottom - chips.bottom, inInclusiveRange(8, 16));
+      final above = title.top - card.top;
+      final below = card.bottom - chips.bottom;
+      expect(above, greaterThanOrEqualTo(8));
+      expect(below, greaterThanOrEqualTo(8));
+      expect((above - below).abs(), lessThan(12));
     });
   }
 

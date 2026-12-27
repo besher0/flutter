@@ -91,7 +91,7 @@ class LectureItem extends StatelessWidget {
                 children: [
                   Text(
                     lectureName,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.cairo(
                       fontSize: wide ? 19 : 16,
