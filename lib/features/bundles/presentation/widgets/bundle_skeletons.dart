@@ -10,7 +10,8 @@ import 'bundle_format.dart';
 /// bundle page and the «باقاتي» tiles so nothing moves when content arrives.
 
 /// Bones of one `BundleCard` (no shimmer of its own: put it under an
-/// [AppShimmer]).
+/// [AppShimmer]). Like the card: the cover follows the width, or takes what
+/// the text leaves when [height] is given (the home row).
 class BundleCardSkeleton extends StatelessWidget {
   const BundleCardSkeleton({super.key, this.width, this.height});
 
@@ -19,51 +20,43 @@ class BundleCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const cover = SkeletonBox(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    );
     return SkeletonCard(
       width: width,
-      height: height ?? BundleSizes.cardHeight,
+      height: height,
       radius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Expanded(
-            child: SkeletonBox(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          if (height != null)
+            const Expanded(child: cover)
+          else
+            const AspectRatio(
+              aspectRatio: BundleSizes.coverAspect,
+              child: cover,
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SkeletonText(fontSize: 17, width: 170),
-                const SkeletonText(
-                  fontSize: 12.5,
-                  lineHeight: 1.5,
-                  lines: 2,
-                  lastLineWidthFactor: 0.55,
-                ),
-                const SizedBox(height: 19),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: const [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SkeletonText(
-                          fontSize: 11.5,
-                          width: 70,
-                          lineHeight: 1.3,
-                        ),
-                        SkeletonText(fontSize: 18, width: 110, lineHeight: 1.3),
-                      ],
-                    ),
-                    Spacer(),
-                    SkeletonText(fontSize: 11, width: 92),
-                  ],
-                ),
-              ],
+          SizedBox(
+            height: BundleSizes.cardTextHeight,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  SkeletonText(fontSize: 16, width: 170),
+                  SkeletonText(fontSize: 12, lineHeight: 1.45, width: 140),
+                  Spacer(),
+                  Row(
+                    children: [
+                      SkeletonText(fontSize: 17, width: 110, lineHeight: 1.3),
+                      Spacer(),
+                      SkeletonText(fontSize: 11, width: 84),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -92,7 +85,7 @@ class HomeBundlesSkeleton extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: BundleSizes.cardHeight + 12,
+            height: BundleSizes.homeCardHeight + 12,
             child: ListView.separated(
               primary: false,
               physics: const NeverScrollableScrollPhysics(),
@@ -101,8 +94,10 @@ class HomeBundlesSkeleton extends StatelessWidget {
               itemCount: 3,
               separatorBuilder: (_, _) =>
                   SizedBox(width: HomeSizes.sectionCardSpacing),
-              itemBuilder: (_, _) =>
-                  BundleCardSkeleton(width: BundleSizes.homeCardWidth),
+              itemBuilder: (_, _) => BundleCardSkeleton(
+                width: BundleSizes.homeCardWidth,
+                height: BundleSizes.homeCardHeight,
+              ),
             ),
           ),
           SizedBox(height: HomeSizes.sectionGap - 12),

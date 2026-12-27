@@ -3,15 +3,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/widgets/interaction/app_pressable.dart';
-import '../../../../core/common/constant/design/app_assets.dart';
 import '../../../../core/common/helper/helper_functions.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../../../core/utils/telegram_username.dart';
 
-/// The course page's two Telegram buttons on one line, under the chips:
-/// «راسل الأستاذ» (Telegram's blue, when the teacher put a username in their
-/// profile) and «غروب المناقشة» (Coursaty's teal, when the course has a
-/// group). Either may be missing; one alone takes the whole line.
+/// The course page's two Telegram buttons on one line, under the chips, in
+/// the app's colours: «راسل الأستاذ» filled with the primary teal (when the
+/// teacher put a username in their profile) and «غروب المناقشة» in a light
+/// tint of it (when the course has a group). Either may be missing; one alone
+/// takes the whole line.
 class CourseTelegramButtons extends StatelessWidget {
   const CourseTelegramButtons({super.key, this.teacher, this.group});
 
@@ -51,7 +51,6 @@ class TeacherTelegramButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TelegramActionButton(
-      colors: TelegramActionButton.telegramBlue,
       title: 'راسل الأستاذ',
       subtitle: '@$username',
       subtitleIsLtr: true,
@@ -78,7 +77,7 @@ class DiscussionGroupButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TelegramActionButton(
-      colors: TelegramActionButton.coursatyTeal,
+      filled: false,
       title: 'غروب المناقشة',
       subtitle: isPublic ? 'متاح للجميع' : 'للمشتركين فقط',
       subtitleIcon: locked ? Icons.lock_rounded : null,
@@ -90,40 +89,68 @@ class DiscussionGroupButton extends StatelessWidget {
   }
 }
 
-/// A compact Telegram button: a gradient, the Telegram logo in a white
-/// circle, a title and a small line under it, a faint paper plane behind.
+/// A compact Telegram button in the app's colours: [filled] with the primary
+/// colour (white text, white Telegram mark) or a light tint of it (primary
+/// text and border, primary Telegram mark); a title, a small line under it and
+/// a faint paper plane behind.
 class TelegramActionButton extends StatelessWidget {
   const TelegramActionButton({
     super.key,
-    required this.colors,
     required this.title,
     required this.subtitle,
     required this.onTap,
     required this.semanticLabel,
+    this.filled = true,
     this.subtitleIcon,
     this.subtitleIsLtr = false,
   });
 
-  /// The gradient, from the top start to the bottom end.
-  final List<Color> colors;
   final String title;
   final String subtitle;
   final IconData? subtitleIcon;
+  final bool filled;
 
   /// A «@username» reads left to right.
   final bool subtitleIsLtr;
   final VoidCallback onTap;
   final String semanticLabel;
 
-  static const telegramBlue = [Color(0xFF2AABEE), Color(0xFF1E88D0)];
-  static const coursatyTeal = [Color(0xFF2E8A8E), Color(0xFF1F6366)];
-
   /// The button's height (both buttons of a line are the same).
   static const double height = 60;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = scheme.primary;
     final radius = BorderRadius.circular(16);
+
+    final foreground = filled ? scheme.onPrimary : primary;
+    final subtitleColor = filled
+        ? scheme.onPrimary.withValues(alpha: 0.85)
+        : scheme.onSurface.withValues(alpha: 0.65);
+    final decoration = filled
+        ? BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [Color.lerp(primary, Colors.white, 0.14)!, primary],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: primary.withValues(alpha: 0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          )
+        : BoxDecoration(
+            borderRadius: radius,
+            color: primary.withValues(alpha: dark ? 0.16 : 0.07),
+            border: Border.all(color: primary.withValues(alpha: 0.35)),
+          );
+
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -134,21 +161,7 @@ class TelegramActionButton extends StatelessWidget {
         borderRadius: radius,
         child: Container(
           height: height,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: colors,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: colors.last.withValues(alpha: 0.22),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
+          decoration: decoration,
           child: ClipRRect(
             borderRadius: radius,
             child: Stack(
@@ -161,7 +174,7 @@ class TelegramActionButton extends StatelessWidget {
                     child: Icon(
                       Icons.send_rounded,
                       size: 64,
-                      color: Colors.white.withValues(alpha: 0.10),
+                      color: foreground.withValues(alpha: filled ? 0.10 : 0.07),
                     ),
                   ),
                 ),
@@ -169,22 +182,10 @@ class TelegramActionButton extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: SvgPicture.asset(AppAssets.telegramLogo),
+                      TelegramMark(
+                        size: 36,
+                        circle: filled ? scheme.onPrimary : primary,
+                        plane: filled ? primary : scheme.onPrimary,
                       ),
                       const SizedBox(width: 9),
                       Expanded(
@@ -201,7 +202,7 @@ class TelegramActionButton extends StatelessWidget {
                                 style: GoogleFonts.cairo(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                  color: foreground,
                                   height: 1.35,
                                 ),
                               ),
@@ -212,7 +213,7 @@ class TelegramActionButton extends StatelessWidget {
                                   Icon(
                                     subtitleIcon,
                                     size: 11,
-                                    color: Colors.white.withValues(alpha: 0.9),
+                                    color: subtitleColor,
                                   ),
                                   const SizedBox(width: 3),
                                 ],
@@ -227,9 +228,7 @@ class TelegramActionButton extends StatelessWidget {
                                     style: GoogleFonts.cairo(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.9,
-                                      ),
+                                      color: subtitleColor,
                                       height: 1.35,
                                     ),
                                   ),
@@ -248,5 +247,45 @@ class TelegramActionButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Telegram's mark (a paper plane in a circle) in any two colours, so it can
+/// follow the app's palette instead of Telegram's blue.
+class TelegramMark extends StatelessWidget {
+  const TelegramMark({
+    super.key,
+    required this.circle,
+    required this.plane,
+    this.size = 36,
+  });
+
+  final Color circle;
+  final Color plane;
+  final double size;
+
+  static String _hex(Color color) =>
+      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  static const _planePath =
+      'M54.3 118.8c35-15.2 58.3-25.3 70-30.2 33.3-13.9 40.3-16.3 44.8-16.4 1 0 '
+      '3.2.2 4.7 1.4 1.2 1 1.5 2.3 1.7 3.3.2 1 .4 3.1.2 4.7-1.8 19-9.6 '
+      '65.1-13.6 86.3-1.7 9-5 12-8.2 12.3-7 .6-12.3-4.6-19-9-10.6-6.9-16.5-'
+      '11.2-26.8-18-11.9-7.8-4.2-12.1 2.6-19.1 1.8-1.8 32.5-29.8 33.1-32.3.1-'
+      '.3.1-1.5-.6-2.1-.7-.6-1.7-.4-2.5-.2-1.1.2-17.9 11.4-50.6 33.5-4.8 3.3-'
+      '9.1 4.9-13 4.8-4.3-.1-12.5-2.4-18.7-4.4-7.5-2.4-13.5-3.7-13-7.9.3-2.2 '
+      '3.3-4.4 8.9-6.7z';
+
+  @override
+  Widget build(BuildContext context) {
+    final svg =
+        '<svg width="240" height="240" viewBox="0 0 240 240" '
+        'xmlns="http://www.w3.org/2000/svg">'
+        '<circle cx="120" cy="120" r="120" fill="${_hex(circle)}" '
+        'fill-opacity="${circle.a.toStringAsFixed(3)}"/>'
+        '<path fill="${_hex(plane)}" '
+        'fill-opacity="${plane.a.toStringAsFixed(3)}" d="$_planePath"/>'
+        '</svg>';
+    return SvgPicture.string(svg, width: size, height: size);
   }
 }

@@ -47,7 +47,7 @@ class HomeBundlesSection extends StatelessWidget {
             const SizedBox(height: 12),
             SizedBox(
               // Room under the cards for their shadow.
-              height: BundleSizes.cardHeight + 12,
+              height: BundleSizes.homeCardHeight + 12,
               // Desktop: the mouse drags the row too.
               child: HorizontalMouseDrag(
                 child: ListView.separated(
@@ -59,6 +59,7 @@ class HomeBundlesSection extends StatelessWidget {
                   itemBuilder: (context, i) => BundleCard(
                     bundle: bundles[i],
                     width: width,
+                    height: BundleSizes.homeCardHeight,
                     onTap: () => openBundleDetails(context, bundles[i].id),
                   ),
                 ),

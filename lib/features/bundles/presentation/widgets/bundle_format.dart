@@ -6,13 +6,22 @@ import '../../../../core/utils/extensions/date_time.dart';
 
 /// Sizes of the bundle cards by the kind of screen (see `HomeSizes`).
 abstract final class BundleSizes {
-  /// A card in the home row and in the bundles page's grid.
-  static double get cardHeight =>
-      AppLayout.pick(phone: 322, tablet: 340, desktop: 350);
+  /// The cover's width / height on a card (the cover follows the card's
+  /// width, so a wide grid cell gets a taller picture, not empty space).
+  static const double coverAspect = 2;
+
+  /// A card's text under the cover: name, one line of description, the
+  /// divider and the price line, with their padding. A card with a given
+  /// height gives the cover what this leaves.
+  static const double cardTextHeight = 104;
 
   /// A card in the home row (the grid gives its own width).
   static double get homeCardWidth =>
       AppLayout.pick(phone: 0.8.sw, tablet: 330, desktop: 350);
+
+  /// The home row's cards (all the same height, the row needs one).
+  static double get homeCardHeight =>
+      homeCardWidth / coverAspect + cardTextHeight;
 
   /// The grid's narrowest card before a column is dropped.
   static double get gridMinWidth =>

@@ -266,8 +266,10 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   profile (`telegramUsername`, without «@», rules in `core/utils/telegram_username.dart` = the
   backend's) gets a «راسل الأستاذ» button on the online course page, for everyone. That button
   and the group's («غروب المناقشة») sit on one line under the chips (`CourseTelegramButtons` in
-  `courses/presentation/widgets/course_telegram_buttons.dart`: teacher in Telegram's blue, group
-  in Coursaty's teal; one alone takes the whole line).
+  `courses/presentation/widgets/course_telegram_buttons.dart`, in the app's colours since
+  2026-12-27, not Telegram's blue: teacher filled with `colorScheme.primary`, group in a light
+  tint of it with a border; the Telegram mark is drawn in those colours by `TelegramMark`; one
+  alone takes the whole line). The forgotten-password page uses the same button and mark.
 - **Windows desktop** (branch `feat/windows-desktop`, teachers and students; plan and status in
   `WINDOWS_STUDENT_PLAN.md`): one codebase. Ask
   `AppPlatform` (`core/platform/app_platform.dart`) before using a phone-only plugin — no Windows
@@ -376,8 +378,13 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   chips; the details page has no count cards, and a student who owns every course sees
   `BundleAllOwnedNotice` instead of the buy button. Hidden with `PaidContentPolicy.hidePaid`.
   Backend: `GET bundles` (year/season filters), `GET bundles/:id` (personal price, owned courses),
-  `GET bundles/me/subscriptions`, receipts `POST financials/bundle-requests/with-receipt`; a bundle
-  code goes through the normal code endpoint and answers with `bundleId`. A bundle grants normal course
+  `GET bundles/me/subscriptions`, receipts `POST financials/bundle-requests/with-receipt`. No
+  codes for bundles (2026-12-27): the server refuses new bundle code batches and the bundle page
+  has no «فعّل الكود» link; a bundle code sold before still works through the normal code endpoint
+  (answers with `bundleId`, `activate_code_dialog` opens the bundle). `BundleCard`: the cover is
+  `BundleSizes.coverAspect` (2:1) of the card's width and the text under it is fixed
+  (`cardTextHeight`: name, one line of description, price and date on one line), so the bundles
+  page's cards have no empty space; the home row gives every card `homeCardHeight`. A bundle grants normal course
   subscriptions, so downloads expire per course as usual.
 - Replaced videos: a teacher who changes a video's file keeps its id and the server raises
   `contentVersion`. `MyDownloadsBloc` (`RefreshReplacedVideos`: at start, on the downloads page, and

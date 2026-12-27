@@ -9,11 +9,13 @@ import '../../data/models/bundle_models.dart';
 import 'bundle_format.dart';
 
 /// A bundle in a list (home row, bundles page): the cover with the discount
-/// and the number of courses on it, the name, a short description, then the
-/// price (the price before the discount struck through) and until when it is
-/// offered. No teacher, year or semester chips.
+/// and the number of courses on it, the name, one line of description, then
+/// the price (the price before the discount struck through beside it) and
+/// until when it is offered. No teacher, year or semester chips.
 ///
-/// [height] must be bounded: the cover takes what the text leaves.
+/// The cover is [BundleSizes.coverAspect] of the card's width, the text under
+/// it takes only what it needs. With a [height] (the home row, whose cards are
+/// all the same) the cover takes what the text leaves.
 class BundleCard extends StatelessWidget {
   const BundleCard({
     super.key,
@@ -32,6 +34,11 @@ class BundleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final cover = BundleCover(
+      imageUrl: bundle.imageUrl,
+      discountPercentage: bundle.hasDiscount ? bundle.discountPercentage : 0,
+      coursesCount: bundle.coursesCount,
+    );
     return AppPressable(
       onTap: onTap,
       makeScaleEffectLight: true,
@@ -39,7 +46,7 @@ class BundleCard extends StatelessWidget {
       semanticLabel: 'باقة ${bundle.name}',
       child: Container(
         width: width,
-        height: height ?? BundleSizes.cardHeight,
+        height: height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: dark ? AppColors.darkSurfaceVariant : scheme.surface,
@@ -49,18 +56,14 @@ class BundleCard extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: BundleCover(
-                imageUrl: bundle.imageUrl,
-                discountPercentage: bundle.hasDiscount
-                    ? bundle.discountPercentage
-                    : 0,
-                coursesCount: bundle.coursesCount,
-              ),
-            ),
+            if (height != null)
+              Expanded(child: cover)
+            else
+              AspectRatio(aspectRatio: BundleSizes.coverAspect, child: cover),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -70,52 +73,49 @@ class BundleCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.cairo(
-                      fontSize: 17,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: scheme.onSurface,
                       height: 1.4,
                     ),
                   ),
-                  // Two lines kept even when shorter, so cards in a row line
-                  // up.
-                  SizedBox(
-                    height: 12.5 * 1.5 * 2,
-                    child: Text(
-                      bundle.description ??
-                          'اشترك بـ${coursesCountLabel(bundle.coursesCount)} معاً بسعر أقل',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.cairo(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.onSurface.withValues(alpha: 0.6),
-                        height: 1.5,
-                      ),
+                  Text(
+                    bundle.description?.trim().isNotEmpty == true
+                        ? bundle.description!.trim()
+                        : 'اشترك بـ${coursesCountLabel(bundle.coursesCount)} معاً بسعر أقل',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface.withValues(alpha: 0.6),
+                      height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Divider(
                     height: 1,
                     thickness: 0.8,
                     color: scheme.outline.withValues(alpha: 0.8),
                   ),
                   const SizedBox(height: 8),
+                  // The date keeps its width; a long price shrinks instead.
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      BundlePriceTag(
-                        finalPrice: bundle.finalPrice,
-                        originalPrice: bundle.hasDiscount
-                            ? bundle.originalPrice
-                            : null,
-                      ),
-                      const SizedBox(width: 8),
                       Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.bottomEnd,
-                          child: BundleExpiryHint(expiresAt: bundle.expiresAt),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: _CardPrice(
+                            finalPrice: bundle.finalPrice,
+                            originalPrice: bundle.hasDiscount
+                                ? bundle.originalPrice
+                                : null,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      BundleExpiryHint(expiresAt: bundle.expiresAt),
                     ],
                   ),
                 ],
@@ -124,6 +124,59 @@ class BundleCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A card's price on one line: «160,000 ل.س» and, with a discount, the price
+/// before it struck through beside it.
+class _CardPrice extends StatelessWidget {
+  const _CardPrice({required this.finalPrice, this.originalPrice});
+
+  final num finalPrice;
+  final num? originalPrice;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurface.withValues(alpha: 0.45);
+    final struck = originalPrice != null && originalPrice! > finalPrice;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: bundleMoney(finalPrice),
+            style: GoogleFonts.cairo(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: scheme.primary,
+            ),
+          ),
+          TextSpan(
+            text: ' ل.س',
+            style: GoogleFonts.cairo(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+          if (struck) ...[
+            const TextSpan(text: '  '),
+            TextSpan(
+              text: bundleMoney(originalPrice!),
+              style: GoogleFonts.cairo(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: muted,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: muted,
+              ),
+            ),
+          ],
+        ],
+      ),
+      maxLines: 1,
+      style: const TextStyle(height: 1.3),
     );
   }
 }

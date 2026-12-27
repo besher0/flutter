@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../app/widgets/coursaty_text_field.dart';
 import '../../../../app/widgets/skeleton/app_shimmer.dart';
 import '../../../../app/widgets/title_app_bar.dart';
-import '../../../../core/common/constant/design/app_assets.dart';
 import '../../../../core/common/helper/helper_functions.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../../../core/platform/app_layout.dart';
@@ -298,7 +296,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       return _Unavailable(failed: info == null, onRetry: _loadInfo);
     }
     return TelegramActionButton(
-      colors: TelegramActionButton.telegramBlue,
       title: 'فتح بوت كورساتي',
       subtitle: '@${info.botUsername}',
       subtitleIsLtr: true,
@@ -374,15 +371,15 @@ class _Header extends StatelessWidget {
               end: AlignmentDirectional.bottomEnd,
               colors: verified
                   ? const [Color(0xFF4CC13A), AppColors.success]
-                  : TelegramActionButton.telegramBlue,
+                  : [
+                      Color.lerp(scheme.primary, Colors.white, 0.14)!,
+                      scheme.primary,
+                    ],
             ),
             boxShadow: [
               BoxShadow(
-                color:
-                    (verified
-                            ? AppColors.success
-                            : TelegramActionButton.telegramBlue.last)
-                        .withValues(alpha: 0.3),
+                color: (verified ? AppColors.success : scheme.primary)
+                    .withValues(alpha: 0.3),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
@@ -395,15 +392,10 @@ class _Header extends StatelessWidget {
                   color: Colors.white,
                   size: 38,
                 )
-              : Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  padding: const EdgeInsets.all(2),
-                  child: SvgPicture.asset(AppAssets.telegramLogo),
+              : TelegramMark(
+                  size: 44,
+                  circle: scheme.onPrimary,
+                  plane: scheme.primary,
                 ),
         ),
         const SizedBox(height: 14),

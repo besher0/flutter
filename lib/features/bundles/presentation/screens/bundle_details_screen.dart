@@ -8,7 +8,6 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../app/widgets/app_drawer.dart';
 import '../../../../app/widgets/chip_widget.dart';
 import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../app/widgets/interaction/app_pressable.dart';
@@ -96,14 +95,6 @@ class _BundleDetailsScreenState extends State<BundleDetailsScreen> {
     }
   }
 
-  void _activateCode() {
-    if (_isGuest) {
-      showGuestContentDialog(context);
-      return;
-    }
-    showActivateCode(context);
-  }
-
   @override
   Widget build(BuildContext context) {
     final wide = AppLayout.isWide(context);
@@ -144,7 +135,6 @@ class _BundleDetailsScreenState extends State<BundleDetailsScreen> {
                         details: details,
                         wide: wide,
                         onBuy: () => _buy(details),
-                        onActivateCode: _activateCode,
                       ),
                     ),
             ),
@@ -160,13 +150,11 @@ class _DetailsBody extends StatelessWidget {
     required this.details,
     required this.wide,
     required this.onBuy,
-    required this.onActivateCode,
   });
 
   final BundleDetailsModel details;
   final bool wide;
   final VoidCallback onBuy;
-  final VoidCallback onActivateCode;
 
   @override
   Widget build(BuildContext context) {
@@ -203,12 +191,7 @@ class _DetailsBody extends StatelessWidget {
             ),
           ),
         ],
-        if (!wide && purchase) ...[
-          const SizedBox(height: 18),
-          status,
-          price,
-          _CodeLink(details: details, onTap: onActivateCode),
-        ],
+        if (!wide && purchase) ...[const SizedBox(height: 18), status, price],
         const SizedBox(height: 22),
         _SectionTitle(
           title: 'الكورسات المشمولة',
@@ -264,7 +247,6 @@ class _DetailsBody extends StatelessWidget {
                     const SizedBox(height: 14),
                     _BuyAction(details: details, onBuy: onBuy),
                   ],
-                  _CodeLink(details: details, onTap: onActivateCode),
                 ],
               ),
             ),
@@ -1062,32 +1044,6 @@ class _BuyBar extends StatelessWidget {
                   ],
                 )
               : _BuyAction(details: details, onBuy: onBuy),
-        ),
-      ),
-    );
-  }
-}
-
-/// «لديك كود تفعيل للباقة؟»: bundle codes go through the usual activation.
-class _CodeLink extends StatelessWidget {
-  const _CodeLink({required this.details, required this.onTap});
-
-  final BundleDetailsModel details;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (details.hasActiveSubscription || PaidContentPolicy.hidePaid) {
-      return const SizedBox.shrink();
-    }
-    return Align(
-      alignment: AlignmentDirectional.center,
-      child: TextButton.icon(
-        onPressed: onTap,
-        icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-        label: Text(
-          'لديك كود تفعيل للباقة؟ فعّله الآن',
-          style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700),
         ),
       ),
     );
