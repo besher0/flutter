@@ -16,6 +16,7 @@ import '../../../../core/utils/ascii_digits_formatter.dart';
 import '../../../../services/haptics/app_haptics.dart';
 import '../../../courses/presentation/widgets/course_telegram_buttons.dart';
 import '../../data/sources/password_reset_remote.dart';
+import '../widgets/reset_code_field.dart';
 
 /// Forgotten password, through Coursaty's Telegram bot (free):
 /// open the bot → «مشاركة رقمي» → type the 6-digit code here → new password.
@@ -46,6 +47,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _infoLoading = true;
   String? _resetToken;
   bool _busy = false;
+  ResetCodeStatus _codeStatus = ResetCodeStatus.idle;
+
+  /// Raised on each wrong code: the boxes shake every time.
+  int _codeErrors = 0;
 
   @override
   void initState() {
@@ -86,23 +91,45 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _verify() async {
     if (_busy || !(_codeForm.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _codeStatus = ResetCodeStatus.checking;
+    });
     final result = await _remote.verifyCode(
       phone: _phone.text.trim(),
       code: _code.text.trim(),
     );
     if (!mounted) return;
-    setState(() => _busy = false);
-    result.fold(
-      (failure) {
-        AppHaptics.error();
-        showMessage(_messageOf(failure.message));
-      },
-      (token) {
-        AppHaptics.success();
-        setState(() => _resetToken = token);
-      },
-    );
+    final token = result.fold((_) => null, (token) => token);
+    if (token == null) {
+      AppHaptics.error();
+      setState(() {
+        _busy = false;
+        _codeStatus = ResetCodeStatus.error;
+        _codeErrors++;
+      });
+      result.fold(
+        (failure) => showMessage(_messageOf(failure.message)),
+        (_) {},
+      );
+      return;
+    }
+    AppHaptics.success();
+    setState(() => _codeStatus = ResetCodeStatus.success);
+    // Lets the green boxes be seen before the password step.
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _resetToken = token;
+    });
+  }
+
+  /// Typing again after a wrong code clears the red.
+  void _onCodeChanged(String _) {
+    if (_codeStatus == ResetCodeStatus.error) {
+      setState(() => _codeStatus = ResetCodeStatus.idle);
+    }
   }
 
   Future<void> _save() async {
@@ -125,6 +152,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         if (failure.message.contains('انتهت مهلة')) {
           setState(() {
             _resetToken = null;
+            _codeStatus = ResetCodeStatus.idle;
             _code.clear();
           });
         }
@@ -236,19 +264,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             validator: _validatePhone,
           ),
           const SizedBox(height: 16),
-          CoursatyTextField(
-            label: 'رمز التحقق',
-            hint: '- - - - - -',
+          ResetCodeField(
             controller: _code,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            textDirection: TextDirection.ltr,
-            inputFormatters: [
-              AsciiDigitsFormatter(),
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onFieldSubmitted: (_) => _verify(),
+            // The sixth digit (or a pasted code) sends it at once.
+            onCompleted: (_) => _verify(),
+            onChanged: _onCodeChanged,
+            status: _codeStatus,
+            errorCount: _codeErrors,
             validator: _validateCode,
           ),
           const SizedBox(height: 24),

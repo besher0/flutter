@@ -391,6 +391,12 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   token), then the new password (`complete`; the server ends every older session). Pops with the
   phone, which the sign-in screen fills in. Server side and bot setup: the backend's
   `TELEGRAM_PASSWORD_RESET.md`.
+  The code is typed in `ResetCodeField` (`auth/presentation/widgets/reset_code_field.dart`,
+  package `pinput`, six boxes read left to right, the sixth digit sends it): boxes turn green on a
+  right code (the password step follows 0.7 s later) and red with a shake on a wrong one
+  (`ResetCodeStatus`, `errorCount`). ⚠️ Keep `pinput` on **6.x**: 7.x is built on the separate
+  `material_ui` package, whose `Material`/`Theme` are not the app's (`flutter/material`) — it threw
+  «No Material widget found» inside our Scaffold.
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

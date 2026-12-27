@@ -89,6 +89,7 @@ dependencies:
   cryptography_flutter: ^2.3.4
   firebase_crashlytics: ^5.4.1
   desktop_drop: ^0.8.4
+  pinput: ^6.0.2
 
 dev_dependencies:
   flutter_test:

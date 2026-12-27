@@ -2,12 +2,14 @@ import 'package:coursaty_student_and_teacher/core/error/failures.dart';
 import 'package:coursaty_student_and_teacher/features/auth/data/sources/password_reset_remote.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:coursaty_student_and_teacher/features/auth/presentation/widgets/reset_code_field.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinput/pinput.dart';
 
 /// The app bar listens to the profile (globally provided in the app).
 class _FakeAuthBloc extends Bloc<AuthEvent, AuthState> implements AuthBloc {
@@ -133,10 +135,19 @@ void main() {
     expect(find.text('اكتب الرمز الذي وصلك من البوت'), findsOneWidget);
     expect(remote.calls, isEmpty);
 
-    await tester.enterText(find.byType(TextFormField).at(1), '123456');
-    await tester.tap(find.text('تحقق من الرمز'));
-    await tester.pumpAndSettle();
+    // The sixth digit sends the code by itself.
+    await tester.enterText(find.byType(Pinput), '123456');
+    await tester.pump();
+    await tester.pump();
     expect(remote.calls, ['verify 0912345678 123456']);
+    // Green for a moment, then the password step.
+    expect(
+      tester.widget<ResetCodeField>(find.byType(ResetCodeField)).status,
+      ResetCodeStatus.success,
+    );
+    expect(find.text('الرمز صحيح'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
     expect(find.text('اكتب كلمة مرور جديدة'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).at(0), 'new-password');
@@ -158,9 +169,31 @@ void main() {
       ..wrongCodeMessage = 'الرمز غير صحيح. بقي لديك 4 من المحاولات.';
     await pumpScreen(tester, remote);
 
-    await tester.enterText(find.byType(TextFormField).at(1), '000000');
-    await tester.tap(find.text('تحقق من الرمز'));
+    await tester.enterText(find.byType(Pinput), '000000');
+    await tester.pump();
+    await tester.pump();
+    expect(remote.calls, ['verify 0912345678 000000']);
+    ResetCodeField field() =>
+        tester.widget<ResetCodeField>(find.byType(ResetCodeField));
+    expect(field().status, ResetCodeStatus.error);
+    expect(field().errorCount, 1);
+
+    // The boxes shake, then come back to their place.
+    final rest = tester.getTopLeft(find.byType(Pinput));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(tester.getTopLeft(find.byType(Pinput)).dx, isNot(rest.dx));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(Pinput)), rest);
+
+    // A second wrong code shakes again; typing clears the red.
+    await tester.enterText(find.byType(Pinput), '000001');
+    await tester.pump();
+    await tester.pump();
+    expect(field().errorCount, 2);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(Pinput), '00000');
+    await tester.pump();
+    expect(field().status, ResetCodeStatus.idle);
     expect(find.text('تحقق من الرمز'), findsOneWidget);
     expect(find.text('اكتب كلمة مرور جديدة'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
@@ -180,6 +213,10 @@ void main() {
   testWidgets('fits a small phone', (tester) async {
     await pumpScreen(tester, _FakeRemote(info: _enabled), width: 320);
     expect(tester.takeException(), isNull);
+    // Six code boxes on one line inside the page's padding.
+    final boxes = tester.getRect(find.byType(Pinput));
+    expect(boxes.left, greaterThanOrEqualTo(16));
+    expect(boxes.right, lessThanOrEqualTo(304));
     expect(find.text('فتح بوت كورساتي'), findsOneWidget);
   });
 }
