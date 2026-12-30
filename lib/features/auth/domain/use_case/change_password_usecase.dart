@@ -16,17 +16,14 @@ class ChangePasswordUsecase extends UseCase<bool, ChangePasswordParams> {
   }
 }
 
+/// A signed-in user changes the password with the new one only (the server
+/// no longer asks for the current one).
 class ChangePasswordParams {
-  final String currentPassword;
   final String newPassword;
 
-  ChangePasswordParams({
-    required this.currentPassword,
-    required this.newPassword,
-  });
+  ChangePasswordParams({required this.newPassword});
 
   Map<String, dynamic> get data => {
-    "currentPassword": currentPassword,
     "newPassword": newPassword,
     "confirmNewPassword": newPassword,
   };

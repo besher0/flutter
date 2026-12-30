@@ -410,6 +410,11 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   (`ResetCodeStatus`, `errorCount`). ⚠️ Keep `pinput` on **6.x**: 7.x is built on the separate
   `material_ui` package, whose `Material`/`Theme` are not the app's (`flutter/material`) — it threw
   «No Material widget found» inside our Scaffold.
+  The bot sends the code alone with a «📋 نسخ الرمز» button (2026-12-31). Back from the bot (opened
+  from this page), Android and Windows read the clipboard and fill a code that is 6 digits alone
+  (`resetCodeIn`), once per code; the iPhone reads it only through «لصق الرمز» (it would show a
+  paste prompt on every read). Signed-in users change their password with the new one only
+  (`ChangePasswordPage`; the server ignores `currentPassword` from older apps).
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

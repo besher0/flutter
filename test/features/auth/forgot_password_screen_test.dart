@@ -4,6 +4,7 @@ import 'package:coursaty_student_and_teacher/features/auth/presentation/bloc/aut
 import 'package:coursaty_student_and_teacher/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:coursaty_student_and_teacher/features/auth/presentation/widgets/reset_code_field.dart';
 import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -208,6 +209,116 @@ void main() {
     );
     expect(find.text('فتح بوت كورساتي'), findsNothing);
     expect(find.textContaining('غير متاحة حالياً'), findsOneWidget);
+  });
+
+  /// The app goes to Telegram and comes back.
+  void leaveAndReturn(WidgetTester tester) {
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  }
+
+  group('copied code', () {
+    String? clipboard;
+    var clipboardReads = 0;
+
+    setUp(() {
+      clipboard = null;
+      clipboardReads = 0;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') {
+          clipboardReads++;
+          return clipboard == null ? null : {'text': clipboard};
+        }
+        return null;
+      });
+      // «فتح بوت كورساتي» (url_launcher's channel in tests).
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/url_launcher'),
+        (_) async => true,
+      );
+    });
+
+    test('only a code alone is taken from the clipboard', () {
+      expect(resetCodeIn('123456'), '123456');
+      expect(resetCodeIn(' 123 456\n'), '123456');
+      expect(resetCodeIn('١٢٣٤٥٦'), '123456');
+      expect(resetCodeIn('12345'), isNull);
+      expect(resetCodeIn('1234567'), isNull);
+      expect(resetCodeIn('code12'), isNull);
+      expect(resetCodeIn('رمزك: 123456'), isNull);
+      expect(resetCodeIn(null), isNull);
+    });
+
+    testWidgets('«لصق الرمز» puts the code in and checks it', (tester) async {
+      final remote = _FakeRemote(info: _enabled);
+      await pumpScreen(tester, remote);
+
+      await tester.tap(find.text('لصق الرمز'));
+      await tester.pump();
+      expect(remote.calls, isEmpty);
+
+      clipboard = '٦٥٤٣٢١';
+      await tester.tap(find.text('لصق الرمز'));
+      await tester.pump();
+      await tester.pump();
+      expect(remote.calls, ['verify 0912345678 654321']);
+      await tester.pumpAndSettle();
+      expect(find.text('اكتب كلمة مرور جديدة'), findsOneWidget);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+      testWidgets('coming back from the bot fills it ($platform)', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final remote = _FakeRemote(info: _enabled)
+          ..wrongCodeMessage = 'الرمز غير صحيح.';
+        await pumpScreen(tester, remote);
+
+        // Not before the bot was opened from here.
+        clipboard = '111111';
+        leaveAndReturn(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(clipboardReads, 0);
+
+        await tester.tap(find.text('فتح بوت كورساتي'));
+        await tester.pump();
+        leaveAndReturn(tester);
+        await tester.pump();
+        await tester.pump();
+        expect(remote.calls, ['verify 0912345678 111111']);
+
+        // The same wrong code is not sent again on every return.
+        await tester.pumpAndSettle();
+        leaveAndReturn(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(remote.calls, hasLength(1));
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
+
+    testWidgets('the iPhone reads it only with the button', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await pumpScreen(tester, _FakeRemote(info: _enabled));
+
+      await tester.tap(find.text('فتح بوت كورساتي'));
+      await tester.pump();
+      leaveAndReturn(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(clipboardReads, 0);
+    });
   });
 
   testWidgets('fits a small phone', (tester) async {

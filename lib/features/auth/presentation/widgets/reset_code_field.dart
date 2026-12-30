@@ -8,6 +8,15 @@ import 'package:pinput/pinput.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/ascii_digits_formatter.dart';
 
+/// The reset code in copied [text] (the bot's «نسخ الرمز» button copies it
+/// alone), or null when the text is anything else. Arabic digits count.
+String? resetCodeIn(String? text, {int length = 6}) {
+  final compact = (text ?? '').replaceAll(RegExp(r'\s'), '');
+  if (compact.length != length) return null;
+  final digits = AsciiDigitsFormatter.normalize(compact);
+  return digits.length == length ? digits : null;
+}
+
 /// Where the code's check is: the boxes are coloured by it.
 enum ResetCodeStatus {
   /// Typing.

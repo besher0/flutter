@@ -9,6 +9,7 @@ import '../../../../app/widgets/title_app_bar.dart';
 import '../../../../core/common/helper/helper_functions.dart';
 import '../../../../core/common/helper/show_message.dart';
 import '../../../../core/platform/app_layout.dart';
+import '../../../../core/platform/app_platform.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/ascii_digits_formatter.dart';
 import '../../../../services/haptics/app_haptics.dart';
@@ -31,7 +32,8 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
+    with WidgetsBindingObserver {
   late final PasswordResetRemote _remote =
       widget.remote ?? PasswordResetRemote();
   final _codeForm = GlobalKey<FormState>();
@@ -50,14 +52,66 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   /// Raised on each wrong code: the boxes shake every time.
   int _codeErrors = 0;
 
+  /// The bot was opened from here: coming back may bring a copied code.
+  bool _wentToBot = false;
+
+  /// The last code taken from the clipboard by itself, so a wrong one is not
+  /// sent again each time the app comes back.
+  String? _autoFilledCode;
+
+  /// Android and Windows read the clipboard without asking. The iPhone shows
+  /// a permission prompt on every read, so there only the button reads it.
+  static bool get _readsClipboardOnReturn =>
+      AppPlatform.isAndroid || AppPlatform.isWindows;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadInfo();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _wentToBot &&
+        _readsClipboardOnReturn) {
+      _fillFromClipboard(auto: true);
+    }
+  }
+
+  /// Puts a copied code in the boxes; a full code is then checked at once
+  /// (the boxes' `onCompleted`). [auto]: on coming back to the app, silent
+  /// when there is nothing to take.
+  Future<void> _fillFromClipboard({bool auto = false}) async {
+    if (_busy || _resetToken != null) return;
+    String? code;
+    try {
+      code = resetCodeIn((await Clipboard.getData(Clipboard.kTextPlain))?.text);
+      // Android may answer before the window has focus again.
+      if (code == null && auto) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        code = resetCodeIn(
+          (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        );
+      }
+    } catch (_) {
+      code = null;
+    }
+    if (!mounted || _busy || _resetToken != null) return;
+    if (code == null) {
+      if (!auto)
+        showMessage('لا يوجد رمز منسوخ. انسخه من البوت بزر «نسخ الرمز».');
+      return;
+    }
+    if (auto && (code == _autoFilledCode || code == _code.text)) return;
+    if (auto) _autoFilledCode = code;
+    _code.text = code;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _phone.dispose();
     _code.dispose();
     _password.dispose();
@@ -80,6 +134,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (url == null) return;
     try {
       final opened = await HelperFunctions.urlLauncher(url);
+      if (opened) _wentToBot = true;
       if (!opened) showMessage('تعذر فتح تلغرام. حاول مجدداً.');
     } catch (_) {
       showMessage('تعذر فتح تلغرام. حاول مجدداً.');
@@ -271,7 +326,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             errorCount: _codeErrors,
             validator: _validateCode,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _fillFromClipboard(),
+              icon: const Icon(Icons.content_paste_rounded, size: 18),
+              label: Text(
+                'لصق الرمز',
+                style: GoogleFonts.cairo(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           CoursatyPrimaryButton(
             label: 'تحقق من الرمز',
             isLoading: _busy,
@@ -434,7 +503,7 @@ class ResetStepsCard extends StatelessWidget {
   static const steps = [
     'افتح بوت كورساتي على تلغرام',
     'اضغط زر «مشاركة رقمي» في البوت',
-    'اكتب الرمز الذي يصلك في الأسفل',
+    'انسخ الرمز بزر «نسخ الرمز» وارجع إلى هنا',
   ];
 
   @override

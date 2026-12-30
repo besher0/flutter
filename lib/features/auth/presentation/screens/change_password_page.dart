@@ -21,9 +21,6 @@ class ChangePasswordPage extends StatefulWidget {
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController currentPasswordController =
-      TextEditingController();
-
   final TextEditingController passwordController = TextEditingController();
 
   final TextEditingController passwordConfirmController =
@@ -31,7 +28,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   void dispose() {
-    currentPasswordController.dispose();
     passwordController.dispose();
     passwordConfirmController.dispose();
     super.dispose();
@@ -52,8 +48,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   bool get _didFillAnything {
-    return currentPasswordController.text.trim().isNotEmpty ||
-        passwordController.text.trim().isNotEmpty ||
+    return passwordController.text.trim().isNotEmpty ||
         passwordConfirmController.text.trim().isNotEmpty;
   }
 
@@ -78,15 +73,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CoursatyTextField(
-                      label: 'كلمة المرور الحالية',
-                      hint: '*********',
-                      controller: currentPasswordController,
-                      withObscureText: true,
-                      validator: passwordValidator,
-                    ),
-                    const SizedBox(height: 16),
-
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -175,25 +161,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             }
 
                             if (_formKey.currentState!.validate()) {
-                              if (currentPasswordController.text ==
-                                  passwordController.text) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      "كلمة المرور الجديدة يجب أن تكون مختلفة عن الحالية",
-                                      style: GoogleFonts.cairo(),
-                                    ),
-                                  ),
-                                );
-
-                                return;
-                              }
-
                               BlocProvider.of<AuthBloc>(context).add(
                                 ChangePasswordEvent(
                                   params: ChangePasswordParams(
-                                    currentPassword:
-                                        currentPasswordController.text,
                                     newPassword: passwordController.text,
                                   ),
                                 ),
