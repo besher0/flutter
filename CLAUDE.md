@@ -165,6 +165,12 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   `AppColors.chipBackground`, SVG icon height 12.5, text 10/w600 Cairo, color `primaryDarkActive`
 - `features/courses/presentation/widgets/course_card.dart` — `width: 0.8.sw`, radius 10, padding 10/15,
   `Expanded` image, title 20/w700 ellipsis, chips in a horizontal `SingleChildScrollView`, optional footer
+- Course pictures are made about 2:1 (the course page shows them 375×180). Cards keep that ratio
+  (2026-12-30): `CourseCard.heightForWidth(width)` gives the height whose cover is
+  `CourseCard.coverAspect`; the teacher's «كورساتي» uses it for the phone row and, through
+  `AdaptiveCardRow.cardHeightForWidth`, for the desktop grid (a fixed height made the stretched
+  cards' covers thin strips). «اشتراكاتي»'s `SubscriptionCourseCard` has a 2:1 `AspectRatio` cover
+  and no fixed height (it was an 83 high strip).
 - `features/home/presentation/widgets/subject_card.dart` — height 110, image 157×83 radius 12,
   title 16/w700, horizontally scrolling chips (semester / year / teacher)
 - Shared dialogs & players in `lib/app/widgets/`: `my_video_widget_better_player.dart`,

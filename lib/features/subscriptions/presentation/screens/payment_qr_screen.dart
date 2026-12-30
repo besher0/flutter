@@ -23,6 +23,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/platform/app_layout.dart';
+import '../../../../core/platform/app_platform.dart';
 import '../../../../core/routes/router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../widgets/payment_skeleton.dart';
@@ -130,7 +131,11 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
       if (!mounted) return;
       setState(() => _downloadingQr = false);
       if (_interestSaved || _bundle != null) {
-        _showSnack('تم تنزيل صورة QR في معرض الصور.');
+        _showSnack(
+          AppPlatform.isDesktop
+              ? 'تم تنزيل صورة QR في مجلد الصور.'
+              : 'تم تنزيل صورة QR في معرض الصور.',
+        );
       } else {
         _saveInterest(
           InterestSource.manual,
@@ -156,7 +161,9 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
 
   String _downloadErrorMessage(QrImageSaveFailure failure) => switch (failure) {
     QrImageSaveFailure.accessDenied =>
-      'تعذر حفظ الصورة. اسمح للتطبيق بالوصول إلى معرض الصور ثم أعد المحاولة.',
+      AppPlatform.isDesktop
+          ? 'تعذر حفظ الصورة في مجلد الصور. أعد المحاولة.'
+          : 'تعذر حفظ الصورة. اسمح للتطبيق بالوصول إلى معرض الصور ثم أعد المحاولة.',
     QrImageSaveFailure.network =>
       'تعذر تنزيل صورة QR. تحقق من اتصالك ثم أعد المحاولة.',
     QrImageSaveFailure.notEnoughSpace =>
@@ -395,9 +402,7 @@ class _ReceiptBar extends StatelessWidget {
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: kPaymentPageMaxWidth,
-              ),
+              constraints: const BoxConstraints(maxWidth: kPaymentPageMaxWidth),
               child: CoursatyPrimaryButton(
                 label: 'رفع الإيصال الآن',
                 onPressed: onPressed,

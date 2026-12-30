@@ -12,7 +12,6 @@ import 'package:coursaty_student_and_teacher/features/home/presentation/pages/su
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -243,7 +242,7 @@ class _SubscriptionsList extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: _SubscriptionCard(
+          child: SubscriptionCourseCard(
             onTap: () {
               if (isExpired) {
                 showMessage("هذا الكورس منتهي لم يعد بإمكانك الوصول لمحتواه");
@@ -253,7 +252,7 @@ class _SubscriptionsList extends StatelessWidget {
                 "${GRouter.config.applicationRoutes.courseDetails}/${s.id}",
               );
             },
-            item: _SubscriptionItem(
+            item: SubscriptionCardItem(
               title: s.name ?? '',
               ratingText: (s.rating ?? 0).toString(),
               semester: s.season?.name,
@@ -272,14 +271,17 @@ class _SubscriptionsList extends StatelessWidget {
   }
 }
 
-class _SubscriptionCard extends StatelessWidget {
-  const _SubscriptionCard({
+/// A subscription card's cover: width / height.
+const double subscriptionCoverAspect = 2;
+
+class SubscriptionCourseCard extends StatelessWidget {
+  const SubscriptionCourseCard({
     required this.item,
     required this.isExpired,
     required this.onTap,
   });
 
-  final _SubscriptionItem item;
+  final SubscriptionCardItem item;
   final bool isExpired;
   final void Function() onTap;
 
@@ -292,64 +294,68 @@ class _SubscriptionCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
 
       child: Container(
-        height: 220,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primaryLightTrack),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
           boxShadow: [AppColors.cardShadow],
         ),
         padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: CachedNetworkImage(
-                    imageUrl: coverUrl,
-                    height: 83,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) =>
-                        const ImageSkeleton(height: 83, width: double.infinity),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 83,
-                      color: AppColors.primaryLightTrack,
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.image_not_supported_outlined),
+            // The picture at its own 2:1 ratio (course pictures are made
+            // so), at any card width: it was a fixed 83 high strip.
+            AspectRatio(
+              aspectRatio: subscriptionCoverAspect,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CachedNetworkImage(
+                      imageUrl: coverUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const ImageSkeleton(),
+                      errorWidget: (_, _, _) => Container(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.08),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.image_outlined,
+                          size: 40,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.35),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                if (isExpired)
-                  Positioned.fill(
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: Container(
-                        decoration: BoxDecoration(
+                    if (isExpired)
+                      ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: ColoredBox(
                           color: Theme.of(
                             context,
                           ).colorScheme.onSurface.withValues(alpha: 0.5),
                         ),
                       ),
-                    ),
-                  ),
-                if (isExpired)
-                  Positioned(
-                    bottom: 83 / 2,
-                    right: (1.sw - 120) / 2,
-                    child: Text(
-                      'منتهية',
-                      style: GoogleFonts.cairo(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFF9F9F9),
-                        height: 1.4,
+                    if (isExpired)
+                      Center(
+                        child: Text(
+                          'منتهية',
+                          style: GoogleFonts.cairo(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFF9F9F9),
+                            height: 1.4,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -397,7 +403,7 @@ class _SubscriptionCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
@@ -588,8 +594,8 @@ class _EmptySubscriptionsState extends StatelessWidget {
   }
 }
 
-class _SubscriptionItem {
-  const _SubscriptionItem({
+class SubscriptionCardItem {
+  const SubscriptionCardItem({
     required this.title,
     required this.ratingText,
     this.semester,

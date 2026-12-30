@@ -422,22 +422,21 @@ class TeacherHomeSkeleton extends StatelessWidget {
   }
 }
 
-/// Bones of one subscription card (220 high: cover 83, title, chips, footer).
+/// Bones of one subscription card (a 2:1 cover, title, chips, dates).
 class SubscriptionCardSkeleton extends StatelessWidget {
   const SubscriptionCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SkeletonCard(
-      height: 220,
       padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SkeletonBox(
-            height: 83,
-            width: double.infinity,
-            borderRadius: BorderRadius.circular(12),
+          AspectRatio(
+            aspectRatio: 2,
+            child: SkeletonBox(borderRadius: BorderRadius.circular(12)),
           ),
           const SizedBox(height: 12),
           SkeletonText(fontSize: 20, width: 0.5.sw),
@@ -446,7 +445,7 @@ class SubscriptionCardSkeleton extends StatelessWidget {
             spacing: 10,
             children: [SkeletonChip(width: 70), SkeletonChip(width: 84)],
           ),
-          const Spacer(),
+          const SizedBox(height: 12),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

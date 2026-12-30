@@ -26,6 +26,18 @@ class CourseCard extends StatelessWidget {
   /// Shows the «مجاني» chip last among the chips.
   final bool isFree;
 
+  /// The cover's width / height (course pictures are made about 2:1, as the
+  /// course page shows them).
+  static const double coverAspect = 2;
+
+  /// A card's height without its cover: padding, title and one row of chips.
+  static const double textHeight = 108;
+
+  /// The height that gives a card of [width] (with chips) a
+  /// [coverAspect] cover; the cover fills what the text leaves.
+  static double heightForWidth(double width) =>
+      (width - 20) / coverAspect + textHeight;
+
   final double? height;
   final String title;
   final String imageUrl;

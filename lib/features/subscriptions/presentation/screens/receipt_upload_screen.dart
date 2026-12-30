@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:coursaty_student_and_teacher/app/widgets/coursaty_button.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/utils/extensions/build_context.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/bloc/subscription_bloc.dart';
 import 'package:coursaty_student_and_teacher/features/subscriptions/presentation/widgets/receipt_examples.dart';
@@ -283,7 +284,9 @@ class _PickReceiptCard extends StatelessWidget {
           const Icon(Icons.add_photo_alternate_outlined, size: 46),
           const SizedBox(height: 12),
           Text(
-            'اختيار صورة من المعرض',
+            AppPlatform.isDesktop
+                ? 'اختيار صورة من الجهاز'
+                : 'اختيار صورة من المعرض',
             style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
           ),
         ],

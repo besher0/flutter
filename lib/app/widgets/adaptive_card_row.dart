@@ -14,7 +14,13 @@ class AdaptiveCardRow extends StatelessWidget {
     this.spacing = 12,
     this.padding = const EdgeInsets.symmetric(vertical: 15),
     this.minCardWidth = 300,
+    this.cardHeightForWidth,
   });
+
+  /// Desktop grid: a card's height from its width (e.g. to keep a cover's
+  /// ratio when the cards stretch to fill a row). Without it every card is
+  /// [height] less the vertical padding, as in the phone's list.
+  final double Function(double cardWidth)? cardHeightForWidth;
 
   /// Desktop grid: the narrowest a card may get before a column is dropped.
   final double minCardWidth;
@@ -57,7 +63,9 @@ class AdaptiveCardRow extends StatelessWidget {
                   for (var i = 0; i < itemCount; i++)
                     SizedBox(
                       width: cardWidth,
-                      height: height - padding.vertical,
+                      height:
+                          cardHeightForWidth?.call(cardWidth) ??
+                          height - padding.vertical,
                       child: itemBuilder(context, i),
                     ),
                 ],

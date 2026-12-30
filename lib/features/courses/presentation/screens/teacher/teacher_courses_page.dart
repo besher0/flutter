@@ -1,6 +1,7 @@
 import 'package:coursaty_student_and_teacher/app/widgets/adaptive_card_row.dart';
 import 'package:coursaty_student_and_teacher/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:coursaty_student_and_teacher/core/platform/app_layout.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +79,13 @@ class _TeacherCoursesPageState extends State<TeacherCoursesPage> {
   }
 }
 
+/// A course card whose cover keeps the picture's 2:1 ratio (it was a fixed
+/// 230 high card: a thin strip of the picture on a wide window).
+double get _cardHeight => CourseCard.heightForWidth(AppLayout.courseCardWidth);
+
+/// The phone's horizontal row: the card plus its vertical padding (15 + 15).
+double get _rowHeight => _cardHeight + 30;
+
 class _TabBarViewItem extends StatelessWidget {
   const _TabBarViewItem({required this.forActive});
 
@@ -122,12 +130,12 @@ class _TabBarViewItem extends StatelessWidget {
                     (state.teacherExpiredCourses.items.isEmpty &&
                         state.teacherExpiredCourses.isLoading &&
                         !forActive)) {
-                  return const Expanded(
+                  return Expanded(
                     child: SingleChildScrollView(
-                      physics: NeverScrollableScrollPhysics(),
+                      physics: const NeverScrollableScrollPhysics(),
                       child: CoursesByYearSectionsSkeleton(
-                        rowHeight: 260,
-                        cardHeight: 230,
+                        rowHeight: _rowHeight,
+                        cardHeight: _cardHeight,
                       ),
                     ),
                   );
@@ -164,12 +172,13 @@ class _TabBarViewItem extends StatelessWidget {
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
                             AdaptiveCardRow(
-                              height: 260,
+                              height: _rowHeight,
+                              cardHeightForWidth: CourseCard.heightForWidth,
                               itemCount: years[index].courses?.length ?? 0,
                               itemBuilder: (_, i) {
                                 final item = years[index].courses![i];
                                 return CourseCard(
-                                  height: 230,
+                                  height: _cardHeight,
                                   title: item.name ?? '',
                                   isFree: item.isFree ?? false,
                                   imageUrl: item.imageUrl ?? '',
