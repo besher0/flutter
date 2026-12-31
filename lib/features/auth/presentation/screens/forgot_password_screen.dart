@@ -477,20 +477,18 @@ class _Header extends StatelessWidget {
             color: scheme.onSurface,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          verified
-              ? 'تم التحقق من رقمك بنجاح'
-              : 'مجاناً عبر تلغرام، خلال دقيقة واحدة',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.cairo(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: verified
-                ? AppColors.success
-                : scheme.onSurface.withValues(alpha: 0.65),
+        if (verified) ...[
+          const SizedBox(height: 4),
+          Text(
+            'تم التحقق من رقمك بنجاح',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.success,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
