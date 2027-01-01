@@ -35,6 +35,10 @@ abstract class EndPoints {
 
   static final signUpEP = 'register-complete'.authScope;
   static final loginEp = 'login'.authScope;
+
+  /// 200 while the session works, 401 once the server ended it.
+  static final sessionEP = 'session'.authScope;
+
   /// Forgotten password through Coursaty's Telegram bot.
   static final passwordResetTelegramEP = 'password-reset/telegram'.authScope;
   static final passwordResetVerifyEP = 'password-reset/verify'.authScope;

@@ -415,6 +415,16 @@ withdrawals, `dashboard/*`) are the ones this app consumes.
   (`resetCodeIn`), once per code; the iPhone reads it only through «لصق الرمز» (it would show a
   paste prompt on every read). Signed-in users change their password with the new one only
   (`ChangePasswordPage`; the server ignores `currentPassword` from older apps).
+  A reset ends every older session of the account (phone and Windows). The device that was
+  not used signs out by itself (`services/session/session_guard.dart`, 2027-01-01):
+  `SessionEndedInterceptor` on the shared Dio signs out on a backend 401 of the current
+  session whose `code` is none (passport, older server) or `AUTH_SESSION_ENDED` /
+  `AUTH_SESSION_DEVICE_MISMATCH` — never on sign-in/sign-up, another host, an older token or
+  another code (a student-only feature answers teachers `UNAUTHENTICATED`) — like «تسجيل الخروج»
+  (downloads stay) and opens the sign-in page with the server's reason. `SessionWatcher`
+  (started in `main`) asks `GET auth/session` on coming back and every 3 minutes in front, so
+  an idle open app signs out too; a closed one does at start (the splash's profile request).
+  Offline nothing is known until the connection is back.
 - Sign-up's university step: `missingUniversityData` (`auth/presentation/widgets/
   university_data_check.dart`) decides whether it is complete, against the lists shown now. ⚠️ The
   form's validators are not enough: a list still loading or failed shows no field, and students

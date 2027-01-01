@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/device_header_interceptor.dart';
 import '../api/log_interceptor.dart';
+import '../../services/session/session_guard.dart';
 import '../storage/prefs_repository.dart';
 import '../storage/prefs_repository_impl.dart';
 import 'di_container.config.dart';
@@ -65,7 +66,11 @@ abstract class AppModule {
 
   @singleton
   Dio dio(BaseOptions option, Logger logger) {
-    final dio = Dio(option)..interceptors.add(DeviceHeaderInterceptor());
+    final dio = Dio(option)
+      ..interceptors.addAll([
+        DeviceHeaderInterceptor(),
+        SessionEndedInterceptor(),
+      ]);
     if (kDebugMode) dio.interceptors.add(LoggerInterceptor());
     return dio;
   }

@@ -1,3 +1,4 @@
+import 'package:coursaty_student_and_teacher/services/session/session_guard.dart';
 import 'package:coursaty_student_and_teacher/app/widgets/desktop_video_player.dart';
 import 'package:coursaty_student_and_teacher/core/platform/app_platform.dart';
 import 'package:coursaty_student_and_teacher/core/platform/desktop_tls.dart';
@@ -82,6 +83,8 @@ void main() async {
   PaidContentPolicy.refresh();
   isDateFraud = NetworkTimeProtocolService.checkLocalTimeValidity();
   runApp(const CoursatyApp());
+  // Signs out an open app whose session was ended elsewhere (password reset).
+  SessionWatcher.instance.start();
 }
 
 // void main() async {
