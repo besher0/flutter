@@ -19,6 +19,20 @@ class _Prefs implements PrefsRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A body as the deployed server sends it (its exception filter wraps what
+/// was thrown in `details`), checked live on 2027-01-01.
+Map<String, Object?> _served(
+  Map<String, Object?> thrown, {
+  String? errorCode,
+}) => {
+  'timestamp': '2027-01-01T10:30:04.877Z',
+  'path': '/v2/users/me',
+  'errorCode': errorCode ?? thrown['error'] ?? 'INTERNAL_SERVER_ERROR',
+  'message': thrown['message'],
+  'correlationId': 'x',
+  'details': thrown,
+};
+
 DioException _error({
   int status = 401,
   Object? body = const {'message': 'Unauthorized', 'statusCode': 401},
@@ -71,6 +85,27 @@ void main() {
     test('for an expired or bad token (passport\'s own answer)', () {
       expect(SessionGuard.endsSession(_error()), isTrue);
     });
+
+    test('with the server\'s real bodies (code under details)', () {
+      expect(
+        SessionGuard.endsSession(
+          _error(
+            body: _served({
+              'message': 'تم تغيير كلمة المرور، سجّل الدخول من جديد',
+              'error': 'AUTH_SESSION_ENDED',
+              'code': 'AUTH_SESSION_ENDED',
+            }),
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        SessionGuard.endsSession(
+          _error(body: _served({'message': 'Unauthorized', 'statusCode': 401})),
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('never signs out', () {
@@ -82,6 +117,18 @@ void main() {
     test('on a 401 with another code (a student-only feature)', () {
       expect(
         SessionGuard.endsSession(_error(body: {'code': 'UNAUTHENTICATED'})),
+        isFalse,
+      );
+      expect(
+        SessionGuard.endsSession(
+          _error(
+            body: _served({
+              'message': 'هذه الميزة للطلاب فقط',
+              'error': 'UNAUTHENTICATED',
+              'code': 'UNAUTHENTICATED',
+            }),
+          ),
+        ),
         isFalse,
       );
     });

@@ -51,8 +51,7 @@ abstract final class SessionGuard {
   /// session. Sign-in and sign-up answer 401 to wrong details: never one.
   static bool endsSession(DioException error) {
     if (error.response?.statusCode != HttpStatus.unauthorized) return false;
-    final body = error.response?.data;
-    final code = body is Map ? body['code'] : null;
+    final code = codeOf(error.response?.data);
     if (code != null && !sessionEndCodes.contains(code)) return false;
     final request = error.requestOptions;
     if (request.uri.host != MasterUrlRoutes.baseUri.host) return false;
@@ -71,6 +70,16 @@ abstract final class SessionGuard {
     // A request still using a session that was replaced (signed out and in
     // again meanwhile) must not end the new one.
     return bearerOf(request.headers) == token;
+  }
+
+  /// The code of a backend error. The server's exception filter puts the
+  /// thrown body under `details` (`{errorCode, message, details: {code, …}}`);
+  /// its `errorCode` is no help (passport's 401 gets «INTERNAL_SERVER_ERROR»).
+  /// A top-level `code` is read too.
+  static Object? codeOf(Object? body) {
+    if (body is! Map) return null;
+    final details = body['details'];
+    return body['code'] ?? (details is Map ? details['code'] : null);
   }
 
   /// The token of an `Authorization: Bearer …` header, whatever its case.
