@@ -30,6 +30,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../app/widgets/pending_request_notice.dart';
 import '../../../../app/widgets/subscribe_to_course.dart';
 import '../../../../app/widgets/title_app_bar.dart';
 import '../../../../app/widgets/you_are_guest_dialog.dart';
@@ -60,6 +61,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
     vsync: this,
     initialIndex: 1,
   );
+
+  /// The student sent a receipt from the payment page just now: show the
+  /// pending notice without reloading the page (the server says so next time).
+  bool _receiptSent = false;
 
   void _fetchActiveCourses() {
     BlocProvider.of<HomeBloc>(context).add(GetMyActiveCourses());
@@ -322,6 +327,12 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
                       ? SizedBox.shrink()
                       : (course?.isFree ?? false)
                       ? SizedBox.shrink()
+                      // A receipt waits for the admin: no second request.
+                      : (course?.hasPendingRequest == true || _receiptSent)
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20),
+                          child: PendingRequestNotice(),
+                        )
                       : isExpired
                       ? const _SubscriptionUnavailableNotice(
                           text:
@@ -359,16 +370,22 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
                                         return CoursatyPrimaryButton(
                                           isLoading: state.scanCode.isLoading,
                                           label: 'اشترك بالكورس',
-                                          onPressed: () {
+                                          onPressed: () async {
                                             if (GetIt.I<PrefsRepository>()
                                                 .isGuest) {
                                               showGuestContentDialog(context);
                                               return;
                                             }
-                                            showSubscribeToCourseDialog(
-                                              context,
-                                              courseId: widget.courseId,
-                                            );
+                                            final sent =
+                                                await showSubscribeToCourseDialog(
+                                                  context,
+                                                  courseId: widget.courseId,
+                                                );
+                                            if (sent && mounted) {
+                                              setState(
+                                                () => _receiptSent = true,
+                                              );
+                                            }
                                           },
                                         );
                                       },

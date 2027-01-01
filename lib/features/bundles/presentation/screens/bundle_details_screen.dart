@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/widgets/chip_widget.dart';
 import '../../../../app/widgets/coursaty_button.dart';
 import '../../../../app/widgets/interaction/app_pressable.dart';
+import '../../../../app/widgets/pending_request_notice.dart';
 import '../../../../app/widgets/skeleton/skeleton.dart';
 import '../../../../app/widgets/title_app_bar.dart';
 import '../../../../app/widgets/try_again_widget.dart';
@@ -890,36 +891,10 @@ class _BuyAction extends StatelessWidget {
 class BundlePendingNotice extends StatelessWidget {
   const BundlePendingNotice({super.key});
 
-  static const text = 'طلبك قيد المعالجة، سيتم الموافقة عليه في أقل من 24 ساعة';
+  static const text = PendingRequestNotice.text;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.hourglass_top_rounded,
-            size: 22,
-            color: AppColors.secondary,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.cairo(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface.withValues(alpha: 0.8),
-              height: 1.55,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const PendingRequestNotice();
 }
 
 /// Where the buy button was, when the student has every course of the

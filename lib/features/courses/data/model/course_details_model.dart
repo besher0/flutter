@@ -77,6 +77,10 @@ class Course {
   final String? paymentQrUrl;
   final String? telegramUrl;
 
+  /// The student sent a receipt for this course and the admin has not
+  /// reviewed it yet (`pendingRequest` from the server; older servers: false).
+  final bool hasPendingRequest;
+
   /// Whether base/discounted prices may be shown. Display only; missing
   /// (older backends, cached downloads) means visible.
   final bool isPriceVisible;
@@ -91,6 +95,7 @@ class Course {
     this.locked,
     this.paymentQrUrl,
     this.telegramUrl,
+    this.hasPendingRequest = false,
     this.isPriceVisible = true,
   });
 
@@ -105,6 +110,7 @@ class Course {
     bool? locked,
     String? paymentQrUrl,
     String? telegramUrl,
+    bool? hasPendingRequest,
     bool? isPriceVisible,
   }) => Course(
     id: id ?? this.id,
@@ -116,6 +122,7 @@ class Course {
     locked: locked ?? this.locked,
     paymentQrUrl: paymentQrUrl ?? this.paymentQrUrl,
     telegramUrl: telegramUrl ?? this.telegramUrl,
+    hasPendingRequest: hasPendingRequest ?? this.hasPendingRequest,
     isPriceVisible: isPriceVisible ?? this.isPriceVisible,
   );
 
@@ -129,6 +136,8 @@ class Course {
     locked: json["locked"],
     paymentQrUrl: json["paymentQrUrl"],
     telegramUrl: json["telegramUrl"] as String?,
+    hasPendingRequest:
+        json["pendingRequest"] is Map || json["hasPendingRequest"] == true,
     isPriceVisible: json["isPriceVisible"] is bool
         ? json["isPriceVisible"] as bool
         : true,
@@ -144,6 +153,7 @@ class Course {
     "locked": locked,
     "paymentQrUrl": paymentQrUrl,
     "telegramUrl": telegramUrl,
+    "hasPendingRequest": hasPendingRequest,
     "isPriceVisible": isPriceVisible,
   };
 }

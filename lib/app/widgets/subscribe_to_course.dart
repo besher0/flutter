@@ -4,12 +4,16 @@ import 'package:coursaty_student_and_teacher/features/subscriptions/presentation
 import 'package:flutter/material.dart';
 
 /// Kept under its historic name so all locked-content entry points share the
-/// new payment route without duplicating navigation logic.
-Future<void> showSubscribeToCourseDialog(
+/// new payment route without duplicating navigation logic. True when the
+/// student sent a receipt there (the payment page pops with true).
+Future<bool> showSubscribeToCourseDialog(
   BuildContext context, {
   required String courseId,
 }) async {
   // iPhone with paid content hidden: no purchase flow at all.
-  if (PaidContentPolicy.hidePaid) return;
-  await context.pushPage(PaymentQrScreen(courseId: courseId));
+  if (PaidContentPolicy.hidePaid) return false;
+  final sent = await context.pushPage<bool>(
+    PaymentQrScreen(courseId: courseId),
+  );
+  return sent == true;
 }
